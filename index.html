@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Олег в Токио · アニメの夢</title>
+<style>
+  :root{ --isi:#0a68c4; --isi2:#38a0ff; --pink:#ff8fb3; --gold:#ffd166; --ink:#121830; }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0a0d16;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  body{font-family:'Segoe UI','Hiragino Kaku Gothic ProN',system-ui,sans-serif;color:#fff;
+    -webkit-font-smoothing:antialiased}
+  canvas{display:block}
+
+  #bars{position:fixed;inset:0;z-index:20;pointer-events:none}
+  #bars::before,#bars::after{content:"";position:absolute;left:0;width:100%;background:#000;height:0;
+    transition:height .8s cubic-bezier(.7,0,.3,1)}
+  #bars::before{top:0}#bars::after{bottom:0}
+  body.cine #bars::before,body.cine #bars::after{height:7vh}
+
+  #hud{position:fixed;inset:0;z-index:15;pointer-events:none}
+  #dialog{position:absolute;left:50%;bottom:9vh;transform:translateX(-50%) translateY(18px);
+    width:min(880px,92vw);background:linear-gradient(180deg,rgba(14,20,40,.82),rgba(8,11,24,.9));
+    border:1px solid rgba(56,160,255,.35);border-radius:16px;padding:16px 26px 20px;
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    box-shadow:0 18px 50px rgba(0,0,0,.6);opacity:0;transition:opacity .45s,transform .45s;
+    pointer-events:auto;cursor:pointer}
+  #dialog.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  #who{display:inline-block;font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weight:700;
+    color:var(--isi2);margin-bottom:6px;min-height:16px;text-shadow:0 0 12px rgba(56,160,255,.5)}
+  #who.oleg{color:#9fd0ff}#who.yui{color:#ffc0d8}#who.mei{color:#ff9a7a}#who.sita{color:#ffcf7a}
+  #who.pablo{color:#8fe6a0}#who.minho{color:#c9a0ff}#who.ten{color:#ffb066}
+  #who.sensei{color:#e0e6ff}#who.boss{color:#ff8a8a}#who.narr{color:#8fa0c0}
+  #line{font-size:clamp(17px,2.4vw,21px);line-height:1.6;min-height:58px}
+  #line .cur{display:inline-block;width:8px;height:1.05em;vertical-align:text-bottom;margin-left:3px;
+    background:var(--isi2);border-radius:2px;animation:bl .7s step-end infinite}
+  @keyframes bl{50%{opacity:0}}
+  #line .jp{color:var(--gold);font-weight:600}
+  #next{position:absolute;right:18px;bottom:10px;font-size:11px;letter-spacing:2px;
+    color:rgba(255,255,255,.5);animation:fl 1.6s ease-in-out infinite}
+  @keyframes fl{0%,100%{opacity:.35;transform:translateY(0)}50%{opacity:.9;transform:translateY(2px)}}
+
+  #title{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);text-align:center;
+    z-index:16;opacity:0;transition:opacity 1s;pointer-events:none;width:92%}
+  #title.on{opacity:1}
+  #title .t{font-size:clamp(28px,5.5vw,60px);font-weight:800;letter-spacing:4px;
+    text-shadow:0 0 34px rgba(56,160,255,.6),0 6px 26px #000}
+  #title .s{margin-top:10px;font-size:clamp(13px,2vw,20px);letter-spacing:4px;color:var(--isi2)}
+
+  /* дневник отношений */
+  #hearts{position:fixed;top:12px;left:12px;z-index:18;display:flex;gap:8px;opacity:0;
+    transition:opacity .6s}
+  #hearts.on{opacity:1}
+  .rel{display:flex;flex-direction:column;align-items:center;gap:3px;
+    background:rgba(10,15,30,.55);border:1px solid rgba(255,255,255,.15);border-radius:12px;
+    padding:5px 7px 6px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);min-width:46px}
+  .rel .av{width:30px;height:30px;border-radius:50%;background-size:cover;border:2px solid #fff}
+  .rel .bar{width:36px;height:4px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
+  .rel .fill{height:100%;width:0;background:linear-gradient(90deg,#ff6a9a,#ff9ec7);
+    transition:width .6s;box-shadow:0 0 8px rgba(255,120,160,.8)}
+  .rel .nm{font-size:9px;letter-spacing:1px;color:rgba(255,255,255,.75)}
+  .rel.up{animation:pop .5s}
+  @keyframes pop{0%,100%{transform:scale(1)}40%{transform:scale(1.18)}}
+  #relToast{position:fixed;top:52px;left:12px;z-index:19;font-size:13px;font-weight:600;
+    padding:6px 12px;border-radius:10px;background:rgba(255,110,160,.9);color:#fff;
+    opacity:0;transform:translateY(-8px);transition:.4s;pointer-events:none;
+    box-shadow:0 6px 20px rgba(255,80,140,.5)}
+  #relToast.on{opacity:1;transform:translateY(0)}
+
+  /* выборы */
+  #choices{position:fixed;inset:0;z-index:17;display:none;flex-direction:column;
+    align-items:center;justify-content:center;gap:16px;pointer-events:none;padding:6vh 4vw}
+  #choices.on{display:flex}
+  #choices .q{font-size:clamp(18px,2.8vw,28px);font-weight:700;letter-spacing:2px;margin-bottom:8px;
+    text-align:center;text-shadow:0 0 26px rgba(0,0,0,.9);opacity:0;animation:qin .7s .1s forwards}
+  @keyframes qin{to{opacity:1}}
+  .opt{pointer-events:auto;cursor:pointer;width:min(560px,92vw);padding:15px 24px;
+    font-size:clamp(15px,2.2vw,19px);color:#eaf4ff;text-align:center;
+    background:linear-gradient(180deg,rgba(18,30,58,.78),rgba(10,18,40,.88));
+    border:1px solid rgba(56,160,255,.4);border-radius:14px;
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    box-shadow:0 10px 26px rgba(0,0,0,.5);opacity:0;transform:translateY(20px) scale(.97);
+    transition:transform .22s,box-shadow .22s,border-color .22s,background .22s}
+  .opt.show{animation:optin .5s forwards}
+  .opt:nth-child(2){animation-delay:.1s}.opt:nth-child(3){animation-delay:.22s}.opt:nth-child(4){animation-delay:.34s}
+  @keyframes optin{to{opacity:1;transform:translateY(0) scale(1)}}
+  .opt:hover{transform:translateY(-2px) scale(1.03);border-color:var(--isi2);
+    background:linear-gradient(180deg,rgba(34,58,110,.9),rgba(20,36,74,.92));
+    box-shadow:0 14px 38px rgba(56,160,255,.35)}
+  .opt .tag{display:inline-block;margin-left:8px;font-size:12px;padding:1px 8px;border-radius:20px;
+    background:rgba(255,140,180,.25);color:#ffc0d8;letter-spacing:1px;vertical-align:middle}
+  .opt .tag.jp{background:rgba(56,160,255,.25);color:#9fd0ff}
+  .opt .tag.mei{background:rgba(255,150,110,.25);color:#ffb59a}
+  .opt .tag.sita{background:rgba(255,200,110,.25);color:#ffd9a0}
+  .opt .hint{display:block;margin-top:5px;font-size:12px;color:rgba(180,205,240,.7)}
+
+  /* концовка */
+  #end{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;
+    justify-content:center;text-align:center;padding:6vw;
+    background:radial-gradient(circle at 50% 38%,rgba(12,20,40,.5),rgba(2,4,10,.94))}
+  #end.on{display:flex}
+  #end .badge{font-size:13px;letter-spacing:5px;color:var(--isi2);text-transform:uppercase;opacity:0;
+    transition:opacity 1.1s .2s}
+  #end .emoji{font-size:56px;margin:6px 0;opacity:0;transition:opacity 1.2s .4s}
+  #end .et{font-size:clamp(30px,6vw,60px);font-weight:800;letter-spacing:3px;margin:6px 0;opacity:0;
+    transition:opacity 1.4s .6s}
+  #end .es{font-size:clamp(15px,2.3vw,22px);color:#cfe0ff;max-width:680px;line-height:1.7;opacity:0;
+    transition:opacity 1.4s 1.1s}
+  #end .love{font-size:14px;letter-spacing:2px;color:var(--pink);margin-top:12px;opacity:0;
+    transition:opacity 1.4s 1.4s}
+  #end.on .badge,#end.on .emoji,#end.on .et,#end.on .es,#end.on .love{opacity:1}
+  #end .btn{margin-top:30px;pointer-events:auto;cursor:pointer;padding:13px 32px;font-size:16px;
+    letter-spacing:2px;border-radius:40px;border:1px solid rgba(255,255,255,.35);
+    background:rgba(255,255,255,.06);opacity:0;transition:opacity 1.4s 1.7s,background .2s,transform .2s}
+  #end.on .btn{opacity:1}#end .btn:hover{background:rgba(255,255,255,.16);transform:scale(1.05)}
+  #end .seen{margin-top:14px;font-size:12px;letter-spacing:2px;color:rgba(255,255,255,.4);opacity:0;
+    transition:opacity 1.4s 1.9s}#end.on .seen{opacity:1}
+
+  #flash{position:fixed;inset:0;z-index:25;background:#fff;opacity:0;pointer-events:none;transition:opacity .5s}
+  #fade{position:fixed;inset:0;z-index:24;background:#080b14;opacity:1;pointer-events:none;transition:opacity 1s}
+
+  /* старт */
+  #start{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;text-align:center;gap:20px;padding:5vw;
+    background:radial-gradient(circle at 50% 30%,#123a6e,#0a0d16 72%)}
+  #start.gone{opacity:0;pointer-events:none;transition:opacity 1s}
+  #start .jp{font-size:clamp(16px,3vw,24px);letter-spacing:6px;color:#7fbaff;opacity:.9}
+  #start h1{font-size:clamp(34px,8vw,84px);font-weight:900;letter-spacing:4px;line-height:1;
+    background:linear-gradient(180deg,#fff,#7fbaff 60%,#0a68c4);-webkit-background-clip:text;
+    background-clip:text;color:transparent;filter:drop-shadow(0 0 36px rgba(56,160,255,.5)) drop-shadow(0 6px 18px #000)}
+  #start .sub{font-size:clamp(13px,2.2vw,18px);letter-spacing:4px;color:#bcd6ff;max-width:520px;line-height:1.6}
+  #start .go{cursor:pointer;margin-top:6px;padding:15px 44px;font-size:18px;font-weight:800;letter-spacing:3px;
+    border-radius:50px;color:#06101f;background:linear-gradient(180deg,#bfe0ff,#4d9fff);border:none;
+    box-shadow:0 12px 36px rgba(60,140,255,.5),0 0 0 6px rgba(56,160,255,.12);transition:transform .2s,box-shadow .2s}
+  #start .go:hover{transform:translateY(-3px) scale(1.05);box-shadow:0 18px 54px rgba(60,140,255,.7)}
+  #start .tip{font-size:12px;letter-spacing:1px;color:rgba(255,255,255,.45);max-width:440px;line-height:1.7}
+  #loading{font-size:13px;letter-spacing:2px;color:#7fbaff;opacity:.8;min-height:16px}
+
+  #ctl{position:fixed;top:12px;right:12px;z-index:35;display:flex;gap:8px}
+  .ic{width:40px;height:40px;border-radius:50%;cursor:pointer;pointer-events:auto;display:flex;
+    align-items:center;justify-content:center;font-size:17px;background:rgba(12,18,38,.6);
+    border:1px solid rgba(56,160,255,.28);color:#cfe4ff;-webkit-backdrop-filter:blur(6px);
+    backdrop-filter:blur(6px);transition:.2s}
+  .ic:hover{background:rgba(34,58,110,.8);transform:scale(1.08)}
+  #chapter{position:fixed;bottom:2.5vh;left:50%;transform:translateX(-50%);z-index:18;font-size:12px;
+    letter-spacing:3px;color:rgba(200,220,255,.6);text-transform:uppercase;opacity:0;transition:opacity .8s;
+    text-shadow:0 2px 10px #000;text-align:center}
+  #chapter.on{opacity:1}
+  .vig{position:fixed;inset:0;z-index:14;pointer-events:none;box-shadow:0 0 200px 36px rgba(0,0,0,.5) inset}
+
+  /* подсказка повернуть телефон */
+  #rotate{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;
+    justify-content:center;gap:16px;background:#080b14;text-align:center;padding:8vw}
+  #rotate.on{display:flex}
+  #rotate .ph{font-size:64px;animation:rot 2s ease-in-out infinite}
+  @keyframes rot{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
+  #rotate .txt{font-size:16px;letter-spacing:2px;color:#bcd6ff}
+</style>
+</head>
+<body>
+<div id="ctl">
+  <div class="ic" id="mute" title="Звук">♪</div>
+  <div class="ic" id="skip" title="Пропустить">»</div>
+</div>
+<div id="chapter"></div>
+<div class="vig"></div>
+<div id="hearts"></div>
+<div id="relToast"></div>
+<div id="hud">
+  <div id="title"><div class="t"></div><div class="s"></div></div>
+  <div id="dialog"><span id="who"></span><div id="line"></div><div id="next">клик / пробел ▸</div></div>
+</div>
+<div id="choices"><div class="q"></div></div>
+<div id="bars"></div>
+<div id="flash"></div>
+<div id="fade"></div>
+<div id="end">
+  <div class="badge"></div><div class="emoji"></div><div class="et"></div><div class="es"></div>
+  <div class="love"></div><div class="btn">⟳ Прожить заново</div><div class="seen"></div>
+</div>
+<div id="start">
+  <div class="jp">アニメの夢</div>
+  <h1>ОЛЕГ В ТОКИО</h1>
+  <div class="sub">В 32 он бросил Москву ради мечты отаку — и приехал учить японский в ISI.<br>Что из этого выйдет — решаешь ты.</div>
+  <button class="go" id="go">▸ НАЧАТЬ СЕМЕСТР</button>
+  <div class="tip">Наушники — для атмосферы. 4 акта · ~10 развилок · дружба, романтика и карьера в Токио. Лучше в альбомной ориентации.</div>
+  <div id="loading"></div>
+</div>
+<div id="rotate"><div class="ph">📱</div><div class="txt">Поверни телефон горизонтально ↻</div></div>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+/* ============================================================
+   ЯДРО + мобильная адаптация
+   ============================================================ */
+const MOBILE = /Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent) ||
+  (matchMedia&&matchMedia('(pointer:coarse)').matches) || innerWidth<820;
+// современные телефоны мощные — снижаем только самое дорогое (тени), картинку держим близко к десктопу
+const QUAL = MOBILE ? 0.85 : 1;
+
+const canvas=document.createElement('canvas'); document.body.appendChild(canvas);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled=!MOBILE;   // тени — единственное, что отключаем на мобиле
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.08;
+
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(46, innerWidth/innerHeight, 0.1, 500);
+camera.position.set(0,2,8);
+
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight), MOBILE?0.72:0.8, 0.7, 0.9);
+composer.addPass(bloom);
+const GradePass=new ShaderPass({
+  uniforms:{ tDiffuse:{value:null}, time:{value:0}, vig:{value:1.05},
+    grain:{value:MOBILE?0.035:0.045}, aberr:{value:MOBILE?0.0012:0.0015}, sat:{value:1.14} },
+  vertexShader:`varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader:`uniform sampler2D tDiffuse; uniform float time,vig,grain,aberr,sat; varying vec2 vUv;
+    float rand(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}
+    void main(){ vec2 d=vUv-0.5;
+      float r=texture2D(tDiffuse,vUv+d*aberr).r, g=texture2D(tDiffuse,vUv).g, b=texture2D(tDiffuse,vUv-d*aberr).b;
+      vec3 col=vec3(r,g,b); float l=dot(col,vec3(.299,.587,.114)); col=mix(vec3(l),col,sat);
+      float v=1.0-dot(d,d)*vig; col*=clamp(v,0.0,1.0); col+=(rand(vUv*time*0.5)-0.5)*grain;
+      gl_FragColor=vec4(col,1.0);} `
+});
+composer.addPass(GradePass);
+
+/* тон-градиент */
+function toonGradient(steps){ const d=new Uint8Array(steps);
+  for(let i=0;i<steps;i++) d[i]=Math.round(70+(185*i)/(steps-1));
+  const t=new THREE.DataTexture(d,steps,1,THREE.RedFormat); t.minFilter=t.magFilter=THREE.NearestFilter;
+  t.needsUpdate=true; return t; }
+const GRAD=toonGradient(5), GRAD3=toonGradient(3);
+function colStr(v,def){ if(v==null)return def;
+  if(typeof v==='number')return '#'+v.toString(16).padStart(6,'0'); return v; }
+
+function toon(color,opts={}){
+  const p={color, gradientMap: opts.soft?GRAD3:GRAD};
+  if(opts.transparent!==undefined)p.transparent=opts.transparent;
+  if(opts.opacity!==undefined)p.opacity=opts.opacity;
+  if(opts.side!==undefined)p.side=opts.side;
+  const m=new THREE.MeshToonMaterial(p);
+  if(opts.rim!==false){ const rc=new THREE.Color(opts.rimColor||0xcfe6ff);
+    const rp=opts.rimPow||2.3, rs=opts.rimStr??0.7;
+    m.onBeforeCompile=(sh)=>{ sh.uniforms.rimColor={value:rc}; sh.uniforms.rimPow={value:rp}; sh.uniforms.rimStr={value:rs};
+      sh.fragmentShader='uniform vec3 rimColor;uniform float rimPow,rimStr;\n'+sh.fragmentShader
+        .replace('#include <dithering_fragment>',
+          'float rf=pow(1.0-max(dot(normalize(normal),normalize(vViewPosition)),0.0),rimPow);\n'+
+          'gl_FragColor.rgb+=rimColor*rf*rimStr;\n#include <dithering_fragment>'); };
+  }
+  return m;
+}
+function basic(color,opts={}){ return new THREE.MeshBasicMaterial({color,...opts}); }
+
+const outlineMat=new THREE.ShaderMaterial({
+  uniforms:{ thickness:{value:0.03}, oColor:{value:new THREE.Color(0x0c1020)} },
+  vertexShader:`uniform float thickness; void main(){ vec3 p=position+normal*thickness;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`,
+  fragmentShader:`uniform vec3 oColor; void main(){ gl_FragColor=vec4(oColor,1.0);}`, side:THREE.BackSide });
+function outline(mesh,thickness=0.03){ const o=new THREE.Mesh(mesh.geometry, outlineMat.clone());
+  o.material.uniforms.thickness.value=thickness; o.raycast=()=>{}; mesh.add(o); return o; }
+function toonMesh(geo,color,o={}){ const m=new THREE.Mesh(geo, toon(color,o));
+  m.castShadow=o.shadow!==false&&!MOBILE; m.receiveShadow=o.receive!==false&&!MOBILE;
+  if(o.outline!==false) outline(m,o.thick||0.026); return m; }
+
+function spriteTex(draw,sz=64){ const c=document.createElement('canvas'); c.width=c.height=sz;
+  const x=c.getContext('2d'); draw(x,sz); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; }
+const TEX={
+  glow:spriteTex(x=>{const g=x.createRadialGradient(32,32,0,32,32,32);
+    g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.4,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');
+    x.fillStyle=g;x.fillRect(0,0,64,64);}),
+  petal:spriteTex(x=>{x.translate(32,32);x.rotate(.5);x.fillStyle='#ffd5e8';
+    x.beginPath();x.ellipse(0,0,10,20,0,0,7);x.fill();
+    x.fillStyle='rgba(255,150,200,.6)';x.beginPath();x.ellipse(0,6,4,10,0,0,7);x.fill();}),
+  star:spriteTex(x=>{const g=x.createRadialGradient(32,32,0,32,32,30);
+    g.addColorStop(0,'#fff');g.addColorStop(.5,'rgba(200,225,255,.6)');g.addColorStop(1,'rgba(200,225,255,0)');
+    x.fillStyle=g;x.fillRect(0,0,64,64);}),
+  heart:spriteTex(x=>{x.fillStyle='#ff8fb3';x.translate(32,30);x.scale(1,1);
+    x.beginPath();x.moveTo(0,10);x.bezierCurveTo(-16,-6,-10,-22,0,-10);x.bezierCurveTo(10,-22,16,-6,0,10);x.fill();}),
+  neon:spriteTex(x=>{const g=x.createRadialGradient(32,32,0,32,32,30);
+    g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(.5,'rgba(255,120,220,.6)');g.addColorStop(1,'rgba(255,80,200,0)');
+    x.fillStyle=g;x.fillRect(0,0,64,64);})
+};
+
+function particles(n,tex,cfg={}){ n=Math.round(n*QUAL);
+  const geo=new THREE.BufferGeometry(); const pos=new Float32Array(n*3), rnd=new Float32Array(n);
+  const R=cfg.range||20, Y=cfg.height||16;
+  const spd=new Float32Array(n*3);
+  for(let i=0;i<n;i++){ pos[i*3]=(Math.random()-.5)*R; pos[i*3+1]=Math.random()*Y; pos[i*3+2]=(Math.random()-.5)*R;
+    spd[i*3]=(Math.random()-.5)*(cfg.drift||.4); spd[i*3+1]=-(cfg.fall||.5)*(0.5+Math.random());
+    spd[i*3+2]=(Math.random()-.5)*(cfg.drift||.4); rnd[i]=Math.random()*6.28; }
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const mat=new THREE.PointsMaterial({size:cfg.size||.5,map:tex,transparent:true,depthWrite:false,
+    blending:cfg.additive?THREE.AdditiveBlending:THREE.NormalBlending,opacity:cfg.opacity??.9,color:cfg.color||0xffffff});
+  const pts=new THREE.Points(geo,mat); pts.frustumCulled=false; pts.userData={spd,rnd,R,Y,sway:cfg.sway||.6};
+  pts.tick=(dt,t)=>{ const p=geo.attributes.position.array,s=pts.userData.spd,rd=pts.userData.rnd;
+    for(let i=0;i<n;i++){ p[i*3]+=(s[i*3]+Math.sin(t*.8+rd[i])*pts.userData.sway*.4)*dt;
+      p[i*3+1]+=s[i*3+1]*dt; p[i*3+2]+=s[i*3+2]*dt;
+      if(p[i*3+1]<-1){ p[i*3+1]=pts.userData.Y; p[i*3]=(Math.random()-.5)*pts.userData.R; p[i*3+2]=(Math.random()-.5)*pts.userData.R; } }
+    geo.attributes.position.needsUpdate=true; };
+  return pts;
+}
+/* ============================================================
+   НЕБО, ГОРОД, ЭМБЛЕМЫ, ПЕРСОНАЖИ
+   ============================================================ */
+function skyDome(topCol,botCol){ const geo=new THREE.SphereGeometry(240,32,16);
+  const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,
+    uniforms:{top:{value:new THREE.Color(topCol)},bot:{value:new THREE.Color(botCol)}},
+    vertexShader:`varying vec3 vp; void main(){ vp=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    fragmentShader:`uniform vec3 top,bot; varying vec3 vp; void main(){
+      float h=clamp(vp.y*0.004+0.5,0.0,1.0); gl_FragColor=vec4(mix(bot,top,pow(h,0.8)),1.0);}`});
+  return new THREE.Mesh(geo,mat); }
+function godRays(color,n){ n=Math.round((n||6)*QUAL)||3; const g=new THREE.Group();
+  for(let i=0;i<n;i++){ const geo=new THREE.PlaneGeometry(2+Math.random()*2,30);
+    const m=new THREE.MeshBasicMaterial({color:color||0xfff0c0,transparent:true,opacity:.05,
+      blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+    const p=new THREE.Mesh(geo,m); p.position.set((i-n/2)*2.4,7,-6-Math.random()*4);
+    p.rotation.z=0.16+(Math.random()-.5)*0.14; g.add(p); }
+  g.tick=(dt,t)=>{ g.children.forEach((c,i)=>c.material.opacity=0.03+0.03*(0.5+0.5*Math.sin(t*.6+i))); };
+  return g; }
+
+// далёкий силуэт города-небоскрёбов (для окон/фона Синдзюку)
+function cityscape(base){ const g=new THREE.Group();
+  for(let i=0;i<40;i++){ const w=1+Math.random()*2.4, h=6+Math.random()*18;
+    const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,1.4), basic(base||0x1a2544));
+    b.position.set((Math.random()-.5)*90, h/2-2, -30-Math.random()*40); g.add(b);
+    // окошки
+    const win=new THREE.Mesh(new THREE.PlaneGeometry(w*0.9,h*0.9),
+      basic(new THREE.Color().setHSL(0.13,0.8,0.6),{transparent:true,opacity:.5,blending:THREE.AdditiveBlending}));
+    win.position.set(b.position.x, b.position.y, b.position.z+0.75); g.add(win); }
+  return g; }
+
+// вывеска-неон (canvas) для Акихабары
+function neonSign(text,hue,w=3.2){ const c=document.createElement('canvas'); c.width=256;c.height=128;
+  const x=c.getContext('2d'); x.fillStyle='rgba(0,0,0,0)'; x.fillRect(0,0,256,128);
+  const col=`hsl(${hue},100%,65%)`; x.font='bold 74px "Segoe UI",sans-serif'; x.textAlign='center'; x.textBaseline='middle';
+  x.shadowColor=col; x.shadowBlur=26; x.fillStyle=col; x.fillText(text,128,64);
+  x.shadowBlur=12; x.fillStyle='#fff'; x.fillText(text,128,64);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*0.5),
+    new THREE.MeshBasicMaterial({map:t,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+  m.userData.hue=hue; return m; }
+
+// эмблема ISI (стилизация «в духе», не официальное лого)
+function isiEmblem(size=2){ const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d');
+  x.fillStyle='#0a68c4'; roundRect(x,28,28,200,200,36); x.fill();
+  x.fillStyle='#fff'; roundRect(x,44,44,168,168,26); x.fill();
+  x.fillStyle='#0a68c4'; x.font='bold 92px "Segoe UI",sans-serif'; x.textAlign='center'; x.textBaseline='middle';
+  x.fillText('ISI',128,120);
+  x.font='bold 26px "Segoe UI",sans-serif'; x.fillStyle='#38a0ff'; x.fillText('日本語学校',128,186);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace;
+  return new THREE.Mesh(new THREE.PlaneGeometry(size,size),
+    new THREE.MeshBasicMaterial({map:t,transparent:true})); }
+function roundRect(x,px,py,w,h,r){ x.beginPath(); x.moveTo(px+r,py);
+  x.arcTo(px+w,py,px+w,py+h,r); x.arcTo(px+w,py+h,px,py+h,r); x.arcTo(px,py+h,px,py,r); x.arcTo(px,py,px+w,py,r); x.closePath(); }
+
+// доска в классе с текстом (canvas)
+function boardTex(lines){ const c=document.createElement('canvas'); c.width=512;c.height=256; const x=c.getContext('2d');
+  x.fillStyle='#20563a'; x.fillRect(0,0,512,256); x.fillStyle='rgba(255,255,255,.9)';
+  x.font='40px "Segoe UI",sans-serif'; x.textBaseline='top';
+  (lines||['ひらがな','あ い う え お','がんばって！']).forEach((l,i)=>x.fillText(l,26,26+i*64));
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; }
+
+/* ---- лицо ---- */
+function faceTex(cfg){ const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d');
+  x.clearRect(0,0,256,256); const fem=cfg.female;
+  const eye=(cx,mir)=>{ x.save(); x.translate(cx,122); if(mir)x.scale(-1,1);
+    x.fillStyle='#fff'; x.beginPath(); x.ellipse(0,0,fem?27:24,fem?36:31,0,0,7); x.fill();
+    const g=x.createLinearGradient(0,-30,0,30); g.addColorStop(0,colStr(cfg.eye2,'#8fd0ff')); g.addColorStop(1,colStr(cfg.eye,'#356fb0'));
+    x.fillStyle=g; x.beginPath(); x.ellipse(0,4,fem?19:17,fem?27:24,0,0,7); x.fill();
+    x.fillStyle='#12121c'; x.beginPath(); x.ellipse(0,6,fem?9:8,fem?15:13,0,0,7); x.fill();
+    x.fillStyle='rgba(255,255,255,.95)'; x.beginPath(); x.ellipse(-6,-6,6,8,0,0,7); x.fill();
+    x.fillStyle='rgba(255,255,255,.6)'; x.beginPath(); x.arc(5,10,3,0,7); x.fill();
+    x.strokeStyle='#1a1a24'; x.lineWidth=fem?8:7; x.lineCap='round';
+    x.beginPath(); x.moveTo(-27,-22); x.quadraticCurveTo(0,fem?-44:-40,27,-20); x.stroke();
+    if(fem){ x.lineWidth=5; x.beginPath(); x.moveTo(27,-20); x.lineTo(38,-32); x.stroke();
+      x.beginPath(); x.moveTo(-27,-22); x.lineTo(-38,-32); x.stroke(); }
+    x.restore(); };
+  eye(96,false); eye(160,true);
+  x.strokeStyle=colStr(cfg.brow,'#4a3526'); x.lineWidth=fem?5:7; x.lineCap='round';
+  x.beginPath(); x.moveTo(70,72); x.quadraticCurveTo(96,64,120,72); x.stroke();
+  x.beginPath(); x.moveTo(136,72); x.quadraticCurveTo(160,64,186,72); x.stroke();
+  x.strokeStyle='rgba(120,80,70,.5)'; x.lineWidth=3; x.beginPath(); x.moveTo(128,150); x.lineTo(122,166); x.stroke();
+  if(fem){ x.fillStyle='#e0708a'; x.beginPath(); x.moveTo(112,188); x.quadraticCurveTo(128,200,148,188);
+    x.quadraticCurveTo(128,194,112,188); x.fill(); }
+  else { x.strokeStyle='#b0555a'; x.lineWidth=4; x.lineCap='round';
+    x.beginPath(); x.moveTo(114,188); x.quadraticCurveTo(128,196,146,188); x.stroke(); }
+  // щетина взрослого (Олег)
+  if(cfg.stubble){ x.fillStyle='rgba(70,60,55,.28)';
+    for(let i=0;i<220;i++){ const px=70+Math.random()*116, py=176+Math.random()*46;
+      if(py>210||Math.abs(px-128)<10) x.fillRect(px,py,1.4,1.4); } }
+  x.fillStyle=colStr(cfg.blush, fem?'rgba(255,150,175,.4)':'rgba(255,150,150,.22)');
+  x.beginPath(); x.arc(76,168,fem?17:14,0,7); x.fill(); x.beginPath(); x.arc(182,168,fem?17:14,0,7); x.fill();
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; }
+
+/* ---- персонаж ---- */
+function character(cfg){ const g=new THREE.Group();
+  const skin=cfg.skin||0xffe0c8, hair=cfg.hair||0x3a2b2a, cloth=cfg.cloth||0x3a5bd0, cloth2=cfg.cloth2||0x27408f;
+  const fem=cfg.female, scale=cfg.tall?1.06:(fem?0.97:1);
+  const torso=toonMesh(new THREE.CapsuleGeometry(fem?0.36:0.42,0.7,6,14), cloth,{thick:0.028});
+  torso.position.y=1.5; torso.scale.set(1,1,fem?0.62:0.72); g.add(torso);
+  const hips=toonMesh(new THREE.CapsuleGeometry(fem?0.36:0.4,0.32,6,12), cloth2,{thick:0.028});
+  hips.position.y=1.02; hips.scale.set(1,1,0.7); g.add(hips);
+  if(fem&&cfg.skirt!==false){ const sk=toonMesh(new THREE.ConeGeometry(0.62,0.75,14), cloth2,{thick:0.02});
+    sk.position.y=0.78; g.add(sk); const legGeo=new THREE.CapsuleGeometry(0.14,0.6,5,10);
+    [-0.16,0.16].forEach(sx=>{ const l=toonMesh(legGeo,cfg.legs||0xf0d8c8,{thick:0.02}); l.position.set(sx,0.36,0); g.add(l); }); }
+  else { const legGeo=new THREE.CapsuleGeometry(0.17,0.85,5,10);
+    [-0.2,0.2].forEach(sx=>{ const l=toonMesh(legGeo,cloth2,{thick:0.024}); l.position.set(sx,0.5,0); g.add(l); }); }
+  const armGeo=new THREE.CapsuleGeometry(fem?0.12:0.14,0.7,5,10); const arms=[];
+  [-(fem?0.5:0.58),(fem?0.5:0.58)].forEach(sx=>{ const a=toonMesh(armGeo,cloth,{thick:0.022});
+    a.position.set(sx,1.53,0); a.rotation.z=sx>0?0.16:-0.16; g.add(a); arms.push(a); });
+  const neck=toonMesh(new THREE.CylinderGeometry(0.11,0.13,0.16,10),skin,{thick:0.018,outline:false});
+  neck.position.y=2.03; g.add(neck);
+  const head=new THREE.Group(); head.position.y=2.4; g.add(head);
+  const skull=toonMesh(new THREE.SphereGeometry(0.44,20,18),skin,{thick:0.03}); skull.scale.set(0.9,1,0.9); head.add(skull);
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(0.72,0.72),
+    new THREE.MeshBasicMaterial({map:faceTex(cfg),transparent:true})); face.position.set(0,-0.06,0.4); head.add(face);
+  // волосы: шапка + чёлка
+  const hcap=toonMesh(new THREE.SphereGeometry(0.47,18,16,0,6.3,0,1.7),hair,{thick:0.02}); hcap.position.y=0.05; head.add(hcap);
+  const bang=toonMesh(new THREE.SphereGeometry(0.46,16,10,0,6.3,0,0.85),hair,{thick:0.015,outline:false});
+  bang.position.set(0,0.22,0.08); bang.scale.set(1,0.6,1.06); head.add(bang);
+  const strands=[]; const style=cfg.hairStyle||(fem?'long':'short');
+  if(style==='short'||style==='curly'){ const sc=new THREE.ConeGeometry(0.12,style==='curly'?0.4:0.5,6);
+    for(let i=0;i<8;i++){ const s=toonMesh(sc,hair,{thick:0.012,outline:false}); const a=(i/8)*6.28;
+      s.position.set(Math.cos(a)*0.36,0.02-Math.random()*0.15,Math.sin(a)*0.34);
+      s.rotation.set(Math.cos(a)*0.5+3.14,0,Math.sin(a)*0.5); head.add(s); strands.push(s); } }
+  if(style==='long'||style==='braid'||style==='ponytail'||style==='bob'){
+    // задние пряди
+    const backLen=style==='bob'?0.5:1.3; const seg=new THREE.CapsuleGeometry(0.16,backLen,5,10);
+    const back=toonMesh(seg,hair,{thick:0.016,outline:false}); back.position.set(0,-backLen*0.4,-0.28); head.add(back); strands.push(back);
+    [-0.32,0.32].forEach(sx=>{ const side=toonMesh(new THREE.CapsuleGeometry(0.1,backLen*0.7,5,8),hair,{thick:0.014,outline:false});
+      side.position.set(sx,-backLen*0.25,0.02); head.add(side); strands.push(side); });
+    if(style==='ponytail'){ const pt=toonMesh(new THREE.CapsuleGeometry(0.12,1.0,5,8),hair,{thick:0.014,outline:false});
+      pt.position.set(0.34,0.1,-0.2); pt.rotation.z=-0.5; head.add(pt); strands.push(pt); }
+    if(style==='braid'){ for(let k=0;k<4;k++){ const b=toonMesh(new THREE.SphereGeometry(0.16-k*0.02,10,8),hair,{thick:0.012,outline:false});
+      b.position.set(0,-0.3-k*0.34,-0.3); head.add(b); strands.push(b); } }
+  }
+  // ободок/аксессуар
+  if(cfg.ribbon){ const r=toonMesh(new THREE.SphereGeometry(0.1,10,8), cfg.ribbon,{outline:false,thick:0.01});
+    r.position.set(0.3,0.3,0.12); r.scale.set(1.6,0.8,0.8); head.add(r); }
+  if(cfg.glasses){ const gl=new THREE.Mesh(new THREE.TorusGeometry(0.12,0.02,8,16), basic(0x222222));
+    [-0.13,0.13].forEach(sx=>{ const e=gl.clone(); e.position.set(sx,-0.02,0.4); head.add(e); }); }
+  g.userData={arms,strands,head,torso};
+  g.scale.setScalar(scale);
+  g.tick=(dt,t)=>{ const b=Math.sin(t*1.6+ (cfg.phase||0))*0.02; torso.position.y=1.5+b; head.position.y=2.4+b;
+    head.rotation.y=Math.sin(t*0.5+(cfg.phase||0))*0.08; head.rotation.z=Math.sin(t*0.7)*0.025;
+    arms.forEach((a,i)=>a.rotation.x=Math.sin(t*1.3+i)*0.05);
+    strands.forEach((s,i)=>{ s.rotation.z+=Math.sin(t*2+i)*0.0015; }); };
+  return g; }
+
+// пресеты героев
+const CAST={
+  oleg:  {hair:0x8a6a3a,cloth:0x3a6a8a,cloth2:0x2a5070,skin:0xffe0c0,eye:0x5a8ac0,eye2:0x9fd0ff,stubble:true,tall:true,hairStyle:'short'},
+  yui:   {female:true,hair:0x2a2028,cloth:0xf0e0e8,cloth2:0x8a6a7a,skin:0xfff0e6,eye:0x6a4a3a,eye2:0xc0a080,blush:'rgba(255,150,180,.5)',hairStyle:'bob',ribbon:0xff8fb3,phase:1},
+  mei:   {female:true,hair:0x1a1418,cloth:0xffb0a0,cloth2:0xc06a5a,skin:0xffeadd,eye:0x3a2a24,eye2:0x8a6a4a,hairStyle:'ponytail',phase:2},
+  sita:  {female:true,hair:0x241816,cloth:0xffcf7a,cloth2:0xc09040,skin:0xe8c0a0,eye:0x2a1a14,eye2:0x7a5030,hairStyle:'braid',phase:3},
+  pablo: {hair:0x1a1210,cloth:0x4aae6a,cloth2:0x2a7a4a,skin:0xe0b090,eye:0x2a1a14,eye2:0x6a4a30,hairStyle:'curly',phase:4},
+  minho: {hair:0x14100e,cloth:0x9a7aff,cloth2:0x6a4ac0,skin:0xffe6d0,eye:0x2a2028,eye2:0x6a5a6a,glasses:true,hairStyle:'short',phase:5},
+  ten:   {hair:0x1a1210,cloth:0xffa050,cloth2:0xc06020,skin:0xd0a888,eye:0x2a1810,eye2:0x7a4a28,hairStyle:'short',phase:6},
+  sensei:{female:true,hair:0x2a2430,cloth:0x40506a,cloth2:0x2a3448,skin:0xfff0e0,eye:0x3a3040,eye2:0x8a7a8a,glasses:true,hairStyle:'bob',phase:7},
+  boss:  {hair:0x14100e,cloth:0x8a3a3a,cloth2:0x5a2424,skin:0xc89878,eye:0x2a1810,eye2:0x7a4a28,stubble:true,tall:true,hairStyle:'short',phase:8}
+};
+function hero(name){ return character(CAST[name]||CAST.oleg); }
+/* ============================================================
+   ОКРУЖЕНИЯ
+   ============================================================ */
+function ground(color,size=60){ const m=toonMesh(new THREE.CircleGeometry(size,48),color,{outline:false,receive:true,shadow:false});
+  m.rotation.x=-Math.PI/2; return m; }
+function floor(color,w=14,d=14){ const m=toonMesh(new THREE.BoxGeometry(w,0.2,d),color,{outline:false,receive:true,shadow:false});
+  m.position.y=-0.1; return m; }
+function keyLight(color,int,pos){ const l=new THREE.DirectionalLight(color,int); l.position.set(...pos);
+  if(!MOBILE){ l.castShadow=true; l.shadow.mapSize.set(1024,1024); l.shadow.camera.near=1; l.shadow.camera.far=60;
+    l.shadow.camera.left=-16;l.shadow.camera.right=16;l.shadow.camera.top=16;l.shadow.camera.bottom=-16; } return l; }
+function poster(hue,x,y,z,w=1.4,h=2){ const c=document.createElement('canvas');c.width=128;c.height=180;const g=c.getContext('2d');
+  g.fillStyle=`hsl(${hue},70%,55%)`;g.fillRect(0,0,128,180); g.fillStyle='rgba(255,255,255,.85)';
+  g.beginPath();g.arc(64,70,34,0,7);g.fill(); g.fillStyle='#222';g.beginPath();g.arc(54,66,5,0,7);g.arc(74,66,5,0,7);g.fill();
+  g.fillStyle=`hsl(${(hue+180)%360},80%,60%)`; g.fillRect(14,120,100,40);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t})); m.position.set(x,y,z); return m; }
+
+const ENV={};
+
+/* --- КВАРТИРА 1K, Такаданобаба --- */
+ENV.apart=(night)=>{ const root=new THREE.Group();
+  root.add(skyDome(night?0x1a2340:0x9fc8ff, night?0x0a1024:0xffe6c8));
+  scene.fog=new THREE.FogExp2(night?0x141a2e:0xdfeaff,0.02);
+  root.add(new THREE.AmbientLight(night?0x4a5a90:0xfff2e0, night?0.7:0.95));
+  root.add(keyLight(night?0x9fb0ff:0xfff0c0, night?0.5:1.0, [4,7,5]));
+  const warm=new THREE.PointLight(0xffcf90, night?1.2:0.4, 12); warm.position.set(-1,2.4,1); root.add(warm);
+  root.add(floor(0xc9a878,9,9));
+  // стены
+  const wallC=night?0x2a3350:0xe8e0d0;
+  const wallB=toonMesh(new THREE.BoxGeometry(9,6,0.3),wallC,{outline:false}); wallB.position.set(0,2.6,-3.4); root.add(wallB);
+  const wallL=toonMesh(new THREE.BoxGeometry(0.3,6,9),wallC,{outline:false}); wallL.position.set(-4.4,2.6,0); root.add(wallL);
+  // окно с видом узкой улицы + неон
+  const win=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.4), basic(night?0x14203a:0xbfe0ff));
+  win.position.set(2.2,3.2,-3.24); root.add(win);
+  if(night){ const nz=neonSign('居酒屋',330,1.4); nz.position.set(2.2,3.4,-3.1); root.add(nz);
+    const st=particles(30,TEX.glow,{range:5,height:4,fall:0.02,drift:0.03,size:0.1,additive:true,opacity:.5,color:0xffd0a0}); st.position.set(2.2,3,-3); root.add(st); }
+  // футон/кровать
+  const bed=toonMesh(new THREE.BoxGeometry(2.6,0.35,1.5),0x6a7bb5); bed.position.set(-2.4,0.28,-2.2); root.add(bed);
+  const pil=toonMesh(new THREE.BoxGeometry(0.9,0.22,0.7),0xeef2ff); pil.position.set(-2.4,0.5,-2.7); root.add(pil);
+  // низкий столик + ноутбук (IT-линия)
+  const table=toonMesh(new THREE.BoxGeometry(1.8,0.5,1),0x8a5a3a); table.position.set(1.2,0.35,-0.8); root.add(table);
+  const lap=toonMesh(new THREE.BoxGeometry(0.9,0.05,0.6),0x2a2a30); lap.position.set(1.2,0.62,-0.8); root.add(lap);
+  const screen=new THREE.Mesh(new THREE.PlaneGeometry(0.85,0.55), basic(0x66c0ff,{transparent:true,opacity:.9,blending:THREE.AdditiveBlending}));
+  screen.position.set(1.2,0.9,-1.05); screen.rotation.x=-0.5; root.add(screen);
+  // полка с фигурками + постеры
+  const shelf=toonMesh(new THREE.BoxGeometry(2,0.15,0.5),0x9a6b4a); shelf.position.set(-2,2.2,-3.2); root.add(shelf);
+  for(let i=0;i<4;i++){ const fig=toonMesh(new THREE.CapsuleGeometry(0.08,0.18,4,8),new THREE.Color().setHSL(i*0.22,0.7,0.6),{outline:false});
+    fig.position.set(-2.7+i*0.45,2.42,-3.2); root.add(fig); }
+  root.add(poster(210,-4.24,3.4,-1,1.2,1.8)); root.add(poster(340,-4.24,3.4,1.2,1.2,1.8));
+  const oleg=hero('oleg'); oleg.position.set(-0.4,0,0.6); oleg.rotation.y=0.4; root.add(oleg);
+  root.tick=(dt,t)=>{ screen.material.opacity=0.75+0.15*Math.sin(t*4); };
+  return { root, chars:{oleg} }; };
+
+/* --- КЛАСС ISI Prime, Синдзюку --- */
+ENV.classroom=()=>{ const root=new THREE.Group();
+  root.add(skyDome(0x9fc8ff,0xfff0d8)); scene.fog=new THREE.FogExp2(0xdfeaff,0.008);
+  root.add(new THREE.AmbientLight(0xffffff,1.0)); root.add(keyLight(0xfff4e0,0.9,[6,9,4]));
+  root.add(floor(0xd8d0c0,16,14));
+  // задняя стена + доска + эмблема
+  const wall=toonMesh(new THREE.BoxGeometry(16,6,0.3),0xf0ece0,{outline:false}); wall.position.set(0,3,-4.4); root.add(wall);
+  const board=new THREE.Mesh(new THREE.PlaneGeometry(6,2.4), new THREE.MeshBasicMaterial({map:boardTex(['ひらがな　カタカナ','せんせい：田中','今日：あいさつ 敬語','がんばりましょう！'])}));
+  board.position.set(-0.5,3.1,-4.24); root.add(board);
+  const em=isiEmblem(1.4); em.position.set(5.2,3.4,-4.24); root.add(em);
+  // окна справа с небоскрёбами Синдзюку
+  const winWall=toonMesh(new THREE.BoxGeometry(0.2,6,14),0xf0ece0,{outline:false}); winWall.position.set(6.4,3,0); root.add(winWall);
+  root.add(cityscape(0x8fb0d8));
+  const glass=new THREE.Mesh(new THREE.PlaneGeometry(12,4), basic(0xbfe0ff,{transparent:true,opacity:.18}));
+  glass.rotation.y=-Math.PI/2; glass.position.set(6.3,3.4,0); root.add(glass);
+  // парты (ряды)
+  const deskGeo=new THREE.BoxGeometry(1.4,0.1,0.7);
+  for(let r=0;r<3;r++)for(let cN=0;cN<3;cN++){ const d=toonMesh(deskGeo,0xcfc0a8); d.position.set(-2.6+cN*2.2,0.85,-1.6+r*1.8); root.add(d);
+    const leg=toonMesh(new THREE.BoxGeometry(1.3,0.85,0.05),0xb0a088,{outline:false}); leg.position.set(-2.6+cN*2.2,0.42,-1.85+r*1.8); root.add(leg); }
+  // сэнсэй у доски + одноклассники-фон
+  const sensei=hero('sensei'); sensei.position.set(2.4,0,-3); sensei.rotation.y=-0.3; sensei.scale.setScalar(0.98); root.add(sensei);
+  const pablo=hero('pablo'); pablo.position.set(1.4,0,0.4); pablo.rotation.y=-0.5; pablo.scale.setScalar(0.62); root.add(pablo);
+  const minho=hero('minho'); minho.position.set(3.4,0,1.4); minho.rotation.y=-0.6; minho.scale.setScalar(0.6); root.add(minho);
+  const oleg=hero('oleg'); oleg.position.set(-1.6,0,0.8); oleg.rotation.y=0.4; root.add(oleg);
+  root.tick=(dt,t)=>{};
+  return { root, chars:{oleg,sensei,pablo,minho} }; };
+
+/* --- ЛАУНЖ ISI --- */
+ENV.lounge=()=>{ const root=new THREE.Group();
+  root.add(skyDome(0xaed0ff,0xfff0e0)); scene.fog=new THREE.FogExp2(0xe0eaff,0.01);
+  root.add(new THREE.AmbientLight(0xffffff,0.98)); root.add(keyLight(0xfff2e0,0.85,[-4,8,5]));
+  root.add(floor(0xe0d8cc,14,12));
+  const wall=toonMesh(new THREE.BoxGeometry(14,6,0.3),0xeae2f0,{outline:false}); wall.position.set(0,3,-4); root.add(wall);
+  root.add(cityscape(0x9fc0e0));
+  const em=isiEmblem(1.1); em.position.set(-4.6,3.6,-3.84); root.add(em);
+  // диваны
+  const sofa=toonMesh(new THREE.BoxGeometry(3,0.6,1.1),0x5a8ac0); sofa.position.set(-1.5,0.5,-1.6); root.add(sofa);
+  const sofaB=toonMesh(new THREE.BoxGeometry(3,0.8,0.3),0x4a7ab0); sofaB.position.set(-1.5,0.9,-2.1); root.add(sofaB);
+  const tableC=toonMesh(new THREE.CylinderGeometry(0.6,0.6,0.5,16),0xb08a5a); tableC.position.set(-1.5,0.3,-0.4); root.add(tableC);
+  // кофемашина/вендинг
+  const vend=toonMesh(new THREE.BoxGeometry(1.2,2.2,0.8),0xd04a5a); vend.position.set(4.5,1.1,-3.4); root.add(vend);
+  const vg=new THREE.Mesh(new THREE.PlaneGeometry(1,1.4), basic(0xffd0d0,{transparent:true,opacity:.7,blending:THREE.AdditiveBlending}));
+  vg.position.set(4.5,1.3,-2.98); root.add(vg);
+  const oleg=hero('oleg'); oleg.position.set(-1.4,0,1); oleg.rotation.y=0.35; root.add(oleg);
+  root.tick=(dt,t)=>{ vg.material.opacity=0.55+0.15*Math.sin(t*3); };
+  return { root, chars:{oleg} }; };
+
+/* --- АКИХАБАРА (ночь) --- */
+ENV.akiba=()=>{ const root=new THREE.Group();
+  root.add(skyDome(0x1a1a3a,0x0a0a1a)); scene.fog=new THREE.FogExp2(0x14142a,0.022);
+  root.add(new THREE.AmbientLight(0x6a6aff,0.55));
+  root.add(keyLight(0xff8adf,0.5,[3,8,4]));
+  const p1=new THREE.PointLight(0xff4adf,1.4,16); p1.position.set(-3,4,-2); root.add(p1);
+  const p2=new THREE.PointLight(0x4adfff,1.2,16); p2.position.set(4,3,-4); root.add(p2);
+  root.add(ground(0x1a1a2e,50));
+  // здания по бокам с неон-вывесками
+  const signs=[];
+  const specs=[['アニメ',300,-5,4],['ゲーム',190,-5.5,1.5],['メイド',330,5,3.5],['ガチャ',60,5.5,0.5],['電気',210,-5,-2],['カフェ',280,5,-1.5]];
+  specs.forEach(([tx,hue,px,pz],i)=>{ const b=toonMesh(new THREE.BoxGeometry(3,10,3),0x20203a,{outline:false});
+    b.position.set(px*1.2,4,pz-3); root.add(b);
+    const s=neonSign(tx,hue,2.6); s.position.set(px*1.2+(px<0?1.6:-1.6),3+i%3,pz-1.4); s.rotation.y=px<0?0.5:-0.5; root.add(s); signs.push(s); });
+  // толпа-силуэты
+  for(let i=0;i<10;i++){ const f=character({hair:0x101018,cloth:0x181828,cloth2:0x101018,skin:0x2a2438,rim:false,hairStyle:'short'});
+    f.position.set((Math.random()-.5)*10,0,-4-Math.random()*8); f.scale.setScalar(0.6+Math.random()*0.2); f.rotation.y=Math.random()*6.28; root.add(f); }
+  // аркадный автомат
+  const arc=toonMesh(new THREE.BoxGeometry(1,2,0.9),0x2a2a5a); arc.position.set(-2.6,1,0.5); root.add(arc);
+  const arcS=new THREE.Mesh(new THREE.PlaneGeometry(0.7,0.6), basic(0x66d0ff,{transparent:true,opacity:.9,blending:THREE.AdditiveBlending}));
+  arcS.position.set(-2.6,1.4,0.98); arcS.rotation.x=-0.3; root.add(arcS);
+  const glow=particles(60,TEX.neon,{range:16,height:10,fall:-0.1,drift:0.2,size:0.4,additive:true,opacity:.5}); root.add(glow);
+  const oleg=hero('oleg'); oleg.position.set(-1.4,0,2); oleg.rotation.y=0.4; root.add(oleg);
+  root.tick=(dt,t)=>{ signs.forEach((s,i)=>{ s.material.opacity=0.7+0.3*Math.sin(t*3+i*1.3); });
+    arcS.material.opacity=0.7+0.3*Math.sin(t*8); p1.intensity=1.2+0.4*Math.sin(t*2); };
+  return { root, chars:{oleg} }; };
+/* --- МОМО-КАФЕ (Син-Окубо, непальское) --- */
+ENV.momo=()=>{ const root=new THREE.Group();
+  root.add(skyDome(0x2a1f2e,0x140a12)); scene.fog=new THREE.FogExp2(0x241820,0.02);
+  root.add(new THREE.AmbientLight(0xffd0a0,0.8));
+  root.add(keyLight(0xffc080,0.7,[3,7,4]));
+  const warm=new THREE.PointLight(0xffb060,1.4,14); warm.position.set(0,3,1); root.add(warm);
+  root.add(floor(0x7a4a2a,14,12));
+  const wall=toonMesh(new THREE.BoxGeometry(14,6,0.3),0x8a3a2a,{outline:false}); wall.position.set(0,3,-4); root.add(wall);
+  // непальские флажки (гирлянда)
+  for(let i=0;i<10;i++){ const f=toonMesh(new THREE.BoxGeometry(0.35,0.3,0.02),new THREE.Color().setHSL(i%2?0.02:0.6,0.8,0.5),{outline:false});
+    f.position.set(-4.5+i,4.6,-3.6); f.rotation.z=0.2; root.add(f); }
+  // вывеска МОМО
+  const sign=neonSign('モモ',30,2.4); sign.position.set(0,4.6,-3.7); root.add(sign);
+  // столы
+  const tGeo=new THREE.CylinderGeometry(0.7,0.7,0.9,16);
+  [[-2.6,-1.4],[2.6,-1.6],[0,-2.6]].forEach(([px,pz])=>{ const tb=toonMesh(tGeo,0x9a5a2a); tb.position.set(px,0.45,pz); root.add(tb);
+    const plate=toonMesh(new THREE.CylinderGeometry(0.4,0.4,0.06,16),0xeae0d0,{outline:false}); plate.position.set(px,0.94,pz); root.add(plate);
+    for(let m=0;m<5;m++){ const mo=toonMesh(new THREE.SphereGeometry(0.09,10,8),0xf0e2c0,{outline:false,soft:true});
+      const a=m/5*6.28; mo.position.set(px+Math.cos(a)*0.16,1.0,pz+Math.sin(a)*0.16); mo.scale.y=0.8; root.add(mo); } });
+  // пар момо
+  const steam=particles(50,TEX.glow,{range:6,height:4,fall:-0.5,drift:0.1,size:0.5,additive:true,opacity:.25,color:0xfff0e0});
+  steam.position.set(0,1,-2); root.add(steam);
+  // кухонная стойка
+  const bar=toonMesh(new THREE.BoxGeometry(5,1.1,1),0x6a3a1a); bar.position.set(0,0.55,-3.2); root.add(bar);
+  const ten=hero('ten'); ten.position.set(2,0,-2); ten.rotation.y=-0.4; root.add(ten);
+  const sita=hero('sita'); sita.position.set(1.6,0,0.6); sita.rotation.y=-0.4; root.add(sita);
+  const boss=hero('boss'); boss.position.set(-2.6,0,-2); boss.rotation.y=0.5; boss.scale.setScalar(1.02); root.add(boss);
+  const oleg=hero('oleg'); oleg.position.set(-1.4,0,1); oleg.rotation.y=0.4; root.add(oleg);
+  root.tick=(dt,t)=>{ warm.intensity=1.3+0.15*Math.sin(t*3); };
+  return { root, chars:{oleg,ten,sita,boss} }; };
+
+/* --- КОМБИНИ --- */
+ENV.konbini=()=>{ const root=new THREE.Group();
+  root.add(skyDome(0x1a2340,0x0e1424)); scene.fog=new THREE.FogExp2(0x141a2e,0.02);
+  root.add(new THREE.AmbientLight(0xffffff,1.15));
+  root.add(keyLight(0xffffff,0.5,[0,9,3]));
+  root.add(floor(0xdadfe6,12,12));
+  const wall=toonMesh(new THREE.BoxGeometry(12,5,0.3),0xf4f6f8,{outline:false}); wall.position.set(0,2.5,-3.6); root.add(wall);
+  // фирменная полоса (стилизация комбини)
+  const band=toonMesh(new THREE.BoxGeometry(12,0.6,0.32),0x1aa84a,{outline:false}); band.position.set(0,4.4,-3.55); root.add(band);
+  const band2=toonMesh(new THREE.BoxGeometry(12,0.3,0.34),0xff6a2a,{outline:false}); band2.position.set(0,4.0,-3.54); root.add(band2);
+  // стеллажи с товарами
+  for(let s=0;s<3;s++){ const rack=toonMesh(new THREE.BoxGeometry(3,2.4,0.6),0xcfd6dc); rack.position.set(-3+s*3,1.2,-3); root.add(rack);
+    for(let i=0;i<12;i++){ const it=toonMesh(new THREE.BoxGeometry(0.24,0.34,0.2),new THREE.Color().setHSL(Math.random(),0.7,0.55),{outline:false});
+      it.position.set(-3.9+s*3+(i%4)*0.5,0.5+Math.floor(i/4)*0.6,-2.75); root.add(it); } }
+  // касса
+  const counter=toonMesh(new THREE.BoxGeometry(2.4,1,1),0xbfc6cc); counter.position.set(2.6,0.5,0.6); root.add(counter);
+  const reg=toonMesh(new THREE.BoxGeometry(0.6,0.4,0.5),0x2a2a30); reg.position.set(2.6,1.2,0.6); root.add(reg);
+  // кассир-силуэт
+  const clerk=character({hair:0x2a2028,cloth:0x1aa84a,cloth2:0x148a3a,skin:0xffe0c8,hairStyle:'short'});
+  clerk.position.set(3.4,0,-0.4); clerk.rotation.y=-1.4; clerk.scale.setScalar(0.98); root.add(clerk);
+  const oleg=hero('oleg'); oleg.position.set(0.4,0,1.6); oleg.rotation.y=-0.2; root.add(oleg);
+  root.tick=(dt,t)=>{};
+  return { root, chars:{oleg,clerk} }; };
+
+/* --- СТАНЦИЯ / СКРАМБЛ (ночь) --- */
+ENV.station=()=>{ const root=new THREE.Group();
+  root.add(skyDome(0x14162e,0x080a16)); scene.fog=new THREE.FogExp2(0x101026,0.02);
+  root.add(new THREE.AmbientLight(0x6a7aff,0.6));
+  const p1=new THREE.PointLight(0xff6adf,1.0,20); p1.position.set(-4,6,-4); root.add(p1);
+  const p2=new THREE.PointLight(0x6adfff,1.0,20); p2.position.set(5,5,-6); root.add(p2);
+  root.add(ground(0x20223a,60));
+  // зебра-переход
+  for(let i=0;i<10;i++){ const st=toonMesh(new THREE.BoxGeometry(0.7,0.02,6),0xdfe4f0,{outline:false,shadow:false});
+    st.position.set(-4+i*0.9,0.02,-2); root.add(st); }
+  // большие здания с медиа-экранами
+  const specs=[[-6,240],[6,320],[-3,180],[3,60]];
+  specs.forEach(([px,hue],i)=>{ const b=toonMesh(new THREE.BoxGeometry(3.5,16,3),0x181a30,{outline:false}); b.position.set(px*1.4,8,-8-i); root.add(b);
+    const scr=new THREE.Mesh(new THREE.PlaneGeometry(3,5), basic(new THREE.Color().setHSL(hue/360,0.9,0.6),{transparent:true,opacity:.55,blending:THREE.AdditiveBlending}));
+    scr.position.set(px*1.4,7,-8-i+1.55); root.add(scr); });
+  const sign=neonSign('新宿',200,3); sign.position.set(0,6,-6); root.add(sign);
+  // толпа
+  for(let i=0;i<14;i++){ const f=character({hair:0x101018,cloth:0x14142a,cloth2:0x0e0e1e,skin:0x2a2438,rim:false,hairStyle:'short'});
+    f.position.set((Math.random()-.5)*12,0,-3-Math.random()*7); f.scale.setScalar(0.6+Math.random()*0.2); f.rotation.y=Math.random()*6.28; root.add(f); }
+  const oleg=hero('oleg'); oleg.position.set(-1.4,0,2); oleg.rotation.y=0.4; root.add(oleg);
+  root.tick=(dt,t)=>{ p1.intensity=0.9+0.3*Math.sin(t*2); p2.intensity=0.9+0.3*Math.sin(t*2.4+1); };
+  return { root, chars:{oleg} }; };
+
+/* --- ПАРК / ХАНАМИ --- */
+ENV.park=(evening)=>{ const root=new THREE.Group();
+  root.add(skyDome(evening?0xff9ec0:0x9fd0ff, evening?0xffd0a0:0xe8fff0));
+  scene.fog=new THREE.FogExp2(evening?0xffc0d0:0xd8f0e0,0.012);
+  root.add(new THREE.AmbientLight(evening?0xffd0e0:0xffffff,0.95));
+  root.add(keyLight(evening?0xffb080:0xfff2c0,1.0,[6,9,4]));
+  root.add(ground(0x7cc27a,60));
+  // сакуры
+  for(let i=0;i<9;i++){ const a=(i/9)*6.28, r=8+Math.random()*7; const px=Math.cos(a)*r, pz=Math.sin(a)*r-3;
+    const trunk=toonMesh(new THREE.CylinderGeometry(0.35,0.5,4.5,8),0x6a4a3a); trunk.position.set(px,2.2,pz); root.add(trunk);
+    for(let j=0;j<3;j++){ const cr=toonMesh(new THREE.SphereGeometry(1.6+Math.random(),12,10),0xffc0d8,{soft:true});
+      cr.position.set(px+(Math.random()-.5)*1.4,4.4+j,pz+(Math.random()-.5)*1.4); cr.scale.y=0.8; root.add(cr); } }
+  const petals=particles(200,TEX.petal,{range:28,height:16,fall:0.5,drift:0.6,size:0.5,sway:1.2,opacity:.9}); root.add(petals);
+  // фонарики если вечер
+  if(evening){ for(let i=0;i<6;i++){ const l=new THREE.Mesh(new THREE.SphereGeometry(0.2,10,8), basic(0xffd07a,{transparent:true,opacity:.9,blending:THREE.AdditiveBlending}));
+    l.position.set((i-3)*2.2,2.6,-4); root.add(l); const pl=new THREE.PointLight(0xffb060,0.5,6); pl.position.copy(l.position); root.add(pl); } }
+  // лавочка
+  const bench=toonMesh(new THREE.BoxGeometry(2,0.15,0.6),0x8a5a3a); bench.position.set(0,0.5,0.5); root.add(bench);
+  const oleg=hero('oleg'); oleg.position.set(-1.4,0,1.5); oleg.rotation.y=0.4; root.add(oleg);
+  root.add(godRays(evening?0xffc0a0:0xfff2c0,6));
+  root.tick=(dt,t)=>{};
+  return { root, chars:{oleg} }; };
+
+/* --- IT-ОФИС (собеседование / финал) --- */
+ENV.office=()=>{ const root=new THREE.Group();
+  root.add(skyDome(0x8fb8ff,0xeef4ff)); scene.fog=new THREE.FogExp2(0xdfeaff,0.008);
+  root.add(new THREE.AmbientLight(0xffffff,1.05)); root.add(keyLight(0xffffff,0.7,[-4,9,4]));
+  root.add(floor(0x9aa0ac,16,14));
+  const wall=toonMesh(new THREE.BoxGeometry(0.2,6,14),0xdfe4ea,{outline:false}); wall.position.set(-6.4,3,0); root.add(wall);
+  // стеклянная стена с городом
+  root.add(cityscape(0x9fc0e0));
+  const glass=new THREE.Mesh(new THREE.PlaneGeometry(14,5), basic(0xbfe0ff,{transparent:true,opacity:.16}));
+  glass.position.set(0,3,-4.3); root.add(glass);
+  // стол переговорной + мониторы
+  const table=toonMesh(new THREE.BoxGeometry(3.4,0.15,1.4),0x2a2e38); table.position.set(0.5,0.9,-1); root.add(table);
+  const legT=toonMesh(new THREE.BoxGeometry(3.2,0.9,0.1),0x20242c,{outline:false}); legT.position.set(0.5,0.45,-1.35); root.add(legT);
+  for(let i=0;i<2;i++){ const mon=toonMesh(new THREE.BoxGeometry(0.9,0.55,0.06),0x14161c); mon.position.set(-0.4+i*1.8,1.35,-1.4); root.add(mon);
+    const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.8,0.46), basic(0x3a9aff,{transparent:true,opacity:.85,blending:THREE.AdditiveBlending}));
+    scr.position.set(-0.4+i*1.8,1.35,-1.36); root.add(scr); }
+  // интервьюер
+  const interviewer=hero('sensei'); interviewer.position.set(1.8,0,-2.4); interviewer.rotation.y=-0.4; root.add(interviewer);
+  const oleg=hero('oleg'); oleg.position.set(-1.4,0,0.8); oleg.rotation.y=0.4; root.add(oleg);
+  root.tick=(dt,t)=>{};
+  return { root, chars:{oleg,interviewer} }; };
+
+// варианты по времени суток
+ENV.apartNight=()=>ENV.apart(true);
+ENV.parkEve=()=>ENV.park(true);
+/* ============================================================
+   АУДИО (Web Audio, процедурный, slice-of-life)
+   ============================================================ */
+const Audio=(()=>{
+  let ctx,master,musicBus,sfxBus,reverb,started=false,muted=false;
+  let arpTimer=null,padNodes=[],moodNow=null,beatTimer=null;
+  function makeReverb(){ const len=ctx.sampleRate*2.2, buf=ctx.createBuffer(2,len,ctx.sampleRate);
+    for(let ch=0;ch<2;ch++){ const d=buf.getChannelData(ch); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.4); }
+    const c=ctx.createConvolver(); c.buffer=buf; return c; }
+  function init(){ if(started)return; started=true;
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    master=ctx.createGain(); master.gain.value=0.8; master.connect(ctx.destination);
+    reverb=makeReverb(); const rg=ctx.createGain(); rg.gain.value=0.42; reverb.connect(rg); rg.connect(master);
+    musicBus=ctx.createGain(); musicBus.gain.value=0.5; musicBus.connect(master); musicBus.connect(reverb);
+    sfxBus=ctx.createGain(); sfxBus.gain.value=0.9; sfxBus.connect(master); sfxBus.connect(reverb); }
+  const N={C2:65.4,E2:82.4,G2:98,A2:110,B2:123.5,C3:130.8,D3:146.8,E3:164.8,F3:174.6,G3:196,A3:220,B3:246.9,
+    C4:261.6,D4:293.7,E4:329.6,F4:349.2,G4:392,A4:440,B4:493.9,C5:523.3,D5:587.3,E5:659.3,F5:698.5,G5:784,A5:880,B5:987,C6:1046.5};
+  const M={
+    cozy:{chord:[N.C3,N.E3,N.G3,N.B3],type:'triangle',arp:[N.C5,N.E5,N.G4,N.B4],rate:1.3,fc:1700,gain:0.42},
+    school:{chord:[N.D3,N.F3,N.A3,N.C4],type:'triangle',arp:[N.D5,N.F5,N.A4,N.C5],rate:1.7,fc:1900,gain:0.4},
+    comedy:{chord:[N.C3,N.G3,N.E3,N.C4],type:'square',arp:[N.C5,N.G5,N.E5,N.C6],rate:2.6,fc:1400,gain:0.3},
+    romantic:{chord:[N.F3,N.A3,N.C4,N.E4],type:'sine',arp:[N.A4,N.C5,N.E5,N.F5],rate:1.0,fc:1600,gain:0.44},
+    city:{chord:[N.A2,N.E3,N.A3,N.C4],type:'sawtooth',arp:[N.A4,N.C5,N.E5,N.A5],rate:2.2,fc:1300,gain:0.4},
+    tension:{chord:[N.C2,N.G2,N.A2,N.E3],type:'sawtooth',arp:[N.C4,N.C4,N.B3,N.C4],rate:0.7,fc:800,gain:0.4},
+    momo:{chord:[N.D3,N.G3,N.A3,N.D4],type:'triangle',arp:[N.D5,N.G4,N.A4,N.F5],rate:1.5,fc:1500,gain:0.42},
+    sad:{chord:[N.A2,N.E3,N.A3,N.C4],type:'triangle',arp:[N.A4,N.C5,N.E5,N.A4],rate:0.8,fc:1100,gain:0.4},
+    hope:{chord:[N.C3,N.G3,N.C4,N.E4],type:'sine',arp:[N.G4,N.C5,N.E5,N.G5],rate:1.3,fc:1800,gain:0.46},
+    triumph:{chord:[N.C3,N.E3,N.G3,N.C4],type:'sawtooth',arp:[N.C5,N.E5,N.G5,N.C6],rate:2.0,fc:1900,gain:0.46}
+  };
+  function stopPad(){ padNodes.forEach(n=>{ try{ n.g.gain.setTargetAtTime(0,ctx.currentTime,0.8); n.o.stop(ctx.currentTime+2);
+      if(n.lfo)n.lfo.stop(ctx.currentTime+2);}catch(e){} }); padNodes=[];
+    if(arpTimer){clearInterval(arpTimer);arpTimer=null;} if(beatTimer){clearInterval(beatTimer);beatTimer=null;} }
+  function setMood(name){ if(!started||name===moodNow)return; moodNow=name; const m=M[name]||M.cozy; stopPad();
+    m.chord.forEach((f,i)=>{ const o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();
+      o.type=m.type; o.frequency.value=f; lp.type='lowpass'; lp.frequency.value=m.fc;
+      const lfo=ctx.createOscillator(),lg=ctx.createGain(); lfo.frequency.value=0.09+i*0.03; lg.gain.value=f*0.006;
+      lfo.connect(lg); lg.connect(o.frequency); lfo.start();
+      g.gain.value=0; o.connect(lp); lp.connect(g); g.connect(musicBus); o.start();
+      g.gain.setTargetAtTime((m.gain/m.chord.length)*0.9,ctx.currentTime,1.2); padNodes.push({o,g,lfo}); });
+    let idx=0; arpTimer=setInterval(()=>{ if(muted)return; const f=m.arp[idx%m.arp.length]; idx++;
+      const o=ctx.createOscillator(),g=ctx.createGain(); o.type=name==='city'||name==='triumph'?'sawtooth':'sine'; o.frequency.value=f;
+      g.gain.value=0; o.connect(g); g.connect(musicBus); g.gain.linearRampToValueAtTime(0.11,ctx.currentTime+0.02);
+      g.gain.setTargetAtTime(0,ctx.currentTime+0.05,0.5); o.start(); o.stop(ctx.currentTime+2); },1000/m.rate);
+    // лёгкий бит для городских/триумф
+    if(name==='city'||name==='triumph'){ beatTimer=setInterval(()=>{ if(muted)return; kick(); },1000/(m.rate*0.5)); }
+  }
+  function kick(){ const o=ctx.createOscillator(),g=ctx.createGain(); o.type='sine';
+    o.frequency.setValueAtTime(120,ctx.currentTime); o.frequency.exponentialRampToValueAtTime(45,ctx.currentTime+0.12);
+    g.gain.setValueAtTime(0.35,ctx.currentTime); g.gain.setTargetAtTime(0,ctx.currentTime+0.02,0.08);
+    o.connect(g); g.connect(sfxBus); o.start(); o.stop(ctx.currentTime+0.3); }
+  function blip(f,t,type,dur,vol){ const o=ctx.createOscillator(),g=ctx.createGain(); o.type=type||'sine';
+    o.frequency.setValueAtTime(f,ctx.currentTime+t); g.gain.setValueAtTime(0,ctx.currentTime+t);
+    g.gain.linearRampToValueAtTime(vol||0.3,ctx.currentTime+t+0.01); g.gain.setTargetAtTime(0,ctx.currentTime+t+0.03,(dur||0.3)/3);
+    o.connect(g); g.connect(sfxBus); o.start(ctx.currentTime+t); o.stop(ctx.currentTime+t+(dur||0.3)+0.2); }
+  function noise(dur,vol,fc,type){ const len=ctx.sampleRate*dur,b=ctx.createBuffer(1,len,ctx.sampleRate);
+    const d=b.getChannelData(0); for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+    const s=ctx.createBufferSource(); s.buffer=b; const f=ctx.createBiquadFilter(); f.type=type||'bandpass'; f.frequency.value=fc||1000;
+    const g=ctx.createGain(); g.gain.value=vol||0.2; g.gain.setTargetAtTime(0,ctx.currentTime+0.02,dur/3);
+    s.connect(f); f.connect(g); g.connect(sfxBus); s.start(); s.stop(ctx.currentTime+dur+0.1); }
+  const SFX={
+    ping(){ blip(880,0,'sine',0.25,0.25); blip(1174,0.12,'sine',0.4,0.2); },        // телефон/уведомление
+    konbini(){ blip(1568,0,'sine',0.2,0.22); blip(1046,0.18,'sine',0.35,0.2); },     // «пинпон» дверь
+    type(){ for(let i=0;i<6;i++) blip(1200+Math.random()*600,i*0.05,'square',0.03,0.05); }, // клавиатура
+    success(){ [N.C5,N.E5,N.G5,N.C6].forEach((f,i)=>blip(f,i*0.09,'triangle',0.5,0.2)); },
+    fail(){ [N.G4,N.F4,N.E4,N.D4].forEach((f,i)=>blip(f,i*0.11,'sawtooth',0.3,0.16)); },
+    crash(){ noise(0.35,0.4,400,'lowpass'); blip(70,0,'square',0.3,0.3); },          // комедийный провал
+    heart(){ blip(N.E5,0,'sine',0.25,0.18); blip(N.A5,0.08,'sine',0.4,0.16); noise(0.3,0.05,4000,'highpass'); },
+    coin(){ blip(N.B5,0,'square',0.08,0.15); blip(N.E5,0.07,'square',0.2,0.13); },    // касса/гашапон
+    train(){ noise(1.2,0.16,300,'bandpass'); },
+    crowd(){ noise(1.4,0.08,700,'bandpass'); },
+    step(){ blip(120,0,'sine',0.1,0.15); noise(0.06,0.1,250,'lowpass'); },
+    knock(){ [0,0.16,0.32].forEach(t=>{ blip(95,t,'sine',0.1,0.4); noise(0.06,0.15,300,'lowpass'); }); },
+    sizzle(){ noise(0.8,0.12,2500,'highpass'); },                                     // пар момо
+    whoosh(){ noise(0.5,0.28,900,'bandpass'); },
+    bell(){ [N.C5,N.G5,N.C6].forEach((f,i)=>blip(f,i*0.06,'sine',0.5,0.16)); },
+    select(){ blip(N.E5,0,'sine',0.15,0.18); blip(N.A5,0.05,'sine',0.25,0.14); }
+  };
+  return { init, setMood, sfx:(n)=>{ if(started&&!muted&&SFX[n]) try{SFX[n]();}catch(e){} },
+    toggle(){ muted=!muted; if(started) master.gain.setTargetAtTime(muted?0:0.8,ctx.currentTime,0.2); return muted; },
+    resume(){ if(ctx&&ctx.state==='suspended') ctx.resume(); } };
+})();
+/* ============================================================
+   СЮЖЕТ (акты 1-3).  who: oleg/yui/mei/sita/pablo/minho/ten/sensei/boss/narr
+   rel — очки симпатии {yui,mei,sita}. tag на опции = линия героини.
+   ============================================================ */
+const STORY={};
+
+/* ---------- АКТ 1: ПРИБЫТИЕ ---------- */
+STORY.intro_apart={ env:'apartNight', chapter:'Акт 1 · Такаданобаба, 23:40', mood:'cozy',
+  cam:{from:[2.4,2.6,6],to:[0.4,2.0,3.2],look:[-0.6,1.7,0]},
+  lines:[
+    {who:'narr',cls:'narr',t:'Крошечная квартира 1K в Такаданобаба. Четыре татами, футон, чайник — и чемодан, полный надежд.'},
+    {who:'oleg',cls:'oleg',t:'Тридцать два года. Стабильная работа в Москве, ипотека, всё «как у людей». И я всё бросил ради… вот этого.',sfx:'step'},
+    {who:'oleg',cls:'oleg',t:'С детства смотрел аниме и обещал себе: однажды я буду учить японский прямо здесь, в Токио. И вот — я здесь.'},
+    {who:'narr',cls:'narr',t:'За окном мигала вывеска идзакаи. Завтра — первый день в языковой школе ISI Prime.',sfx:'ping'},
+    {who:'oleg',cls:'oleg',t:'(смотрит на телефон) Мама написала: «Сынок, ты там не голодаешь?». Голодаю немного. Но я счастлив.'}
+  ], next:'konbini_fail' };
+
+STORY.konbini_fail={ env:'konbini', chapter:'Акт 1 · Комбини, 00:10', mood:'comedy',
+  cam:{from:[2.2,2.4,5],to:[0.3,1.95,2.8],look:[-0.4,1.7,0.2]},
+  lines:[
+    {who:'narr',cls:'narr',t:'Первое испытание героя — не дракон. Круглосуточный комбини.',sfx:'konbini'},
+    {who:'oleg',cls:'oleg',t:'Так. Онигири, пиво, лапша. Всё под контролем. Я же учил японский по аниме, справлюсь.'},
+    {who:'narr',cls:'narr',t:'Кассир, не поднимая глаз, произнёс со скоростью пулемёта:'},
+    {who:'sensei',cls:'narr',t:'袋はご利用ですか、ポイントカードはお持ちですか、温めますか？',jp:true,sfx:'select'},
+    {who:'oleg',cls:'oleg',t:'…Я понял ровно одно слово. «Пакет». Или «поинт»? Или «согреть»? Он спросил ТРИ вещи за одну секунду!'}
+  ],
+  choice:{ q:'Кассир ждёт. Очередь растёт.', opts:[
+    {t:'Кивнуть и уверенно сказать «はい»',hint:'притвориться, что понял (гордость)',next:'konbini_after',rel:{},sfx:'select'},
+    {t:'Честно: «すみません、もう一度…?»',hint:'попросить повторить (смирение)',next:'konbini_after',rel:{},sfx:'select'},
+    {t:'Достать телефон с переводчиком',hint:'технологии спасут (технарь)',next:'konbini_after',rel:{},sfx:'type'} ]} };
+
+STORY.konbini_after={ env:'konbini', chapter:'Акт 1 · Комбини', mood:'comedy',
+  cam:{from:[1.8,2.3,4.4],to:[0.2,1.95,2.4],look:[-0.4,1.7,0.2]},
+  lines:[
+    {who:'narr',cls:'narr',t:'В итоге Олег получил: разогретое пиво, холодную лапшу, пакет, которого не хотел, и штамп на карту «Клуб Момо».',sfx:'coin'},
+    {who:'oleg',cls:'oleg',t:'…Что за «Клуб Момо»? Ладно. Первый бой проигран, но я жив. Завтра — школа.'},
+    {who:'narr',cls:'narr',t:'Он не знал, что эта карточка ещё сыграет свою роль.',sfx:'ping'}
+  ], next:'isi_first' };
+
+STORY.isi_first={ env:'classroom', chapter:'Акт 1 · ISI Prime, Синдзюку, 9:00', mood:'school',
+  cam:{from:[2.6,2.7,7],to:[0.4,2.0,3.6],look:[-0.3,1.75,-0.4]},
+  lines:[
+    {who:'narr',cls:'narr',t:'Небоскрёб в Ниси-Синдзюку. Одиннадцатый этаж. Класс с видом на весь город и интерактивной доской.',sfx:'bell'},
+    {who:'sensei',cls:'sensei',t:'Доброе утро! Меня зовут Танака-сэнсэй, я ваш классный руководитель. В этом классе — люди из одиннадцати стран.'},
+    {who:'oleg',cls:'oleg',t:'(шёпотом) Тут реально весь мир. И я, дядька из Москвы, среди двадцатилетних. Не поздно ли я всё это затеял?'},
+    {who:'pablo',cls:'pablo',t:'¡Amigo! Ты чего такой напряжённый? Я Пабло, из Мексики. Тут все одинаково ничего не понимают, расслабься!'},
+    {who:'sensei',cls:'sensei',t:'Итак, найдите пару для первого задания. Познакомьтесь на японском — как сможете.'}
+  ],
+  choice:{ q:'С кем сесть в паре?', opts:[
+    {t:'С весёлым Пабло',tag:'',hint:'дружба, будет легко',next:'act2_project',rel:{},sfx:'select'},
+    {t:'С серьёзным Минхо (Корея)',tag:'',hint:'он явно отличник',next:'act2_project',rel:{},sfx:'select'},
+    {t:'С тихой японкой у окна — Юи',tagCls:'jp',tag:'Юи',hint:'она смущённо смотрит в парту',next:'act2_yui_intro',rel:{yui:1},sfx:'heart'},
+    {t:'С бойкой китаянкой — Мэй',tagCls:'mei',tag:'Мэй',hint:'спорит с соседкой о аниме',next:'act2_mei_intro',rel:{mei:1},sfx:'heart'} ]} };
+
+/* ---------- АКТ 2: ОДНОКЛАССНИКИ ---------- */
+STORY.act2_project={ env:'classroom', chapter:'Акт 2 · Групповое задание', mood:'school',
+  cam:{from:[2.4,2.6,6.5],to:[0.2,2.0,3.4],look:[-0.4,1.75,-0.2]},
+  lines:[
+    {who:'pablo',cls:'pablo',t:'Задание: представить партнёра классу на японском. Легко! Как будет «он любит»… эм…',sfx:'select'},
+    {who:'minho',cls:'minho',t:'(поправляя очки) 「〜が好きです」. И не забудь частицу. Вы оба забудете частицу. Все всегда забывают частицу.'},
+    {who:'oleg',cls:'oleg',t:'Минхо, ты пугающе хорош. Ты вообще спишь?'},
+    {who:'minho',cls:'minho',t:'Сон — для тех, у кого уже есть N1. Идём дальше.'}
+  ], next:'keigo_disaster' };
+
+STORY.act2_yui_intro={ env:'classroom', chapter:'Акт 2 · Юи', mood:'romantic',
+  cam:{from:[2.2,2.5,6],to:[0.3,2.0,3.2],look:[-0.3,1.75,-0.2]},
+  lines:[
+    {who:'yui',cls:'yui',t:'(очень тихо) …は、はじめまして。 Юи, десу. Извини, мой… английский очень плохой. И русский я не знаю совсем.'},
+    {who:'oleg',cls:'oleg',t:'Тогда у нас только японский! Отличный стимул. Я Олег. 「オレグ」. Как «эгг» — яйцо, только «ол».'},
+    {who:'yui',cls:'yui',t:'(прыснула, тут же прикрыла рот) …тамаго-сан. (яйцо-сан) Прости! Само вырвалось!',sfx:'heart',rel:{yui:1}},
+    {who:'oleg',cls:'oleg',t:'(смеётся) Отлично, у меня уже есть японское прозвище. Кажется, мы поладим.'}
+  ], next:'keigo_disaster' };
+
+STORY.act2_mei_intro={ env:'classroom', chapter:'Акт 2 · Мэй', mood:'school',
+  cam:{from:[2.2,2.5,6],to:[0.3,2.0,3.2],look:[-0.3,1.75,-0.2]},
+  lines:[
+    {who:'mei',cls:'mei',t:'Стоп. Ты русский и смотришь аниме в тридцать два? Уважаю. Большинство в этом возрасте смотрят новости и вздыхают.'},
+    {who:'oleg',cls:'oleg',t:'А ты, я слышал, только что доказывала соседке, что сабы лучше дубляжа?'},
+    {who:'mei',cls:'mei',t:'Не «доказывала». Побеждала. Я Мэй, из Шанхая. И я всегда права в спорах об аниме. Готовься проигрывать.',sfx:'heart',rel:{mei:1}},
+    {who:'oleg',cls:'oleg',t:'(усмехается) Что-то мне подсказывает, этот семестр будет громким.'}
+  ], next:'keigo_disaster' };
+
+STORY.keigo_disaster={ env:'classroom', chapter:'Акт 2 · Катастрофа кэйго', mood:'comedy',
+  cam:{from:[2.5,2.7,6.8],to:[0.4,2.0,3.6],look:[-0.2,1.75,-0.4]},
+  lines:[
+    {who:'sensei',cls:'sensei',t:'Олег-сан, обратитесь ко мне вежливо. Например, попросите разрешения выйти. Используйте кэйго.'},
+    {who:'oleg',cls:'oleg',t:'(собрался, вспоминая аниме про самураев) 拙者、便所へ参る！',jp:true,sfx:'whoosh'},
+    {who:'narr',cls:'narr',t:'Он только что попросился в туалет как самурай эпохи Эдо: «Сей ничтожный отбывает в отхожее место!».'},
+    {who:'pablo',cls:'pablo',t:'(рыдает от смеха) БРО. Ты говоришь как персонаж исторической дорамы!',sfx:'crash'},
+    {who:'sensei',cls:'sensei',t:'(борется с улыбкой) …Грамматически — безупречно. Только лет на четыреста позже, пожалуйста.'}
+  ],
+  choice:{ q:'Весь класс смотрит на тебя.', opts:[
+    {t:'Поклониться и обыграть в шутку',hint:'обаяние спасает всё',next:'act2_lounge',rel:{mei:1},sfx:'select'},
+    {t:'Покраснеть и провалиться сквозь татами',hint:'мило и по-человечески',next:'act2_lounge',rel:{yui:1},sfx:'select'},
+    {t:'Извиниться сверх-вежливо на 5 поклонов',hint:'переусердствовать',next:'act2_lounge',rel:{sita:1},sfx:'select'} ]} };
+
+STORY.act2_lounge={ env:'lounge', chapter:'Акт 2 · Лаунж ISI', mood:'cozy',
+  cam:{from:[2.3,2.5,6],to:[0.3,2.0,3.2],look:[-0.4,1.7,-0.2]},
+  lines:[
+    {who:'pablo',cls:'pablo',t:'На выходных идём в Акихабару! Аркады, гашапон, мейд-кафе — весь набор отаку-паломника!'},
+    {who:'minho',cls:'minho',t:'Я иду в библиотеку. Кто-то же должен сдать JLPT. Но… одно кафе с ретро-играми, ладно, уговорили.'},
+    {who:'oleg',cls:'oleg',t:'(про себя) Денег в обрез. Виза требует, чтобы я либо учился на отлично, либо нашёл подработку. Надо решать, как жить.'}
+  ],
+  choice:{ q:'Как провести первые выходные?', opts:[
+    {t:'В Акихабару с ребятами',hint:'мечта отаку зовёт',next:'act3_akiba',sfx:'select'},
+    {t:'Остаться дома и грызть учебу/код',hint:'дисциплина и будущее',next:'act3_study',sfx:'type'},
+    {t:'Искать подработку в Син-Окубо',hint:'деньги не ждут',next:'act3_momo',sfx:'select'} ]} };
+
+/* ---------- АКТ 3: ТРИ СЕРДЦА ---------- */
+STORY.act3_akiba={ env:'akiba', chapter:'Акт 3 · Акихабара', mood:'city',
+  cam:{from:[2.4,2.6,7],to:[0.4,2.0,3.6],look:[-0.3,1.75,-0.3]},
+  lines:[
+    {who:'narr',cls:'narr',t:'Электрический город. Неон до небес, из динамиков — опенинги, воздух пахнет карри и новыми фигурками.',sfx:'crowd'},
+    {who:'oleg',cls:'oleg',t:'Я… я плачу? Кажется, плачу. Это оно. Место, которое я видел только на экране двадцать лет.'},
+    {who:'mei',cls:'mei',t:'(вынырнув из толпы) Тамаго! То есть — Олег! И ты тут? Ха, у нас одинаковый радар на редкие фигурки.',sfx:'heart',rel:{mei:1}},
+    {who:'mei',cls:'mei',t:'Смотри, гашапон с лимиткой. Ставлю на то, что выбью раньше тебя. Проигравший угощает в мейд-кафе.'},
+    {who:'oleg',cls:'oleg',t:'(бросает монету, автомат жуёт её со звуком «кланк») …Он съел мои сто иен. Просто съел. Без фигурки.',sfx:'coin'}
+  ],
+  choice:{ q:'Мэй уже выбила свою фигурку и хохочет.', opts:[
+    {t:'Признать поражение и позвать её в мейд-кафе',tagCls:'mei',tag:'Мэй',hint:'сблизиться',next:'act3_after_akiba',rel:{mei:2},sfx:'heart'},
+    {t:'Упереться и спустить последние монеты',hint:'азарт (комедия)',next:'act3_after_akiba',rel:{mei:1},sfx:'crash'},
+    {t:'Сфотографировать всё для мамы в Москву',hint:'мило и по-своему',next:'act3_after_akiba',rel:{},sfx:'ping'} ]} };
+
+STORY.act3_study={ env:'apartNight', chapter:'Акт 3 · Ночь за учебником', mood:'sad',
+  cam:{from:[2.2,2.4,5.5],to:[0.3,1.95,3],look:[-0.5,1.6,0]},
+  lines:[
+    {who:'narr',cls:'narr',t:'Пока друзья в Акихабаре, Олег остался с учебником и старым ноутбуком. Кандзи расплывались перед глазами.',sfx:'type'},
+    {who:'oleg',cls:'oleg',t:'В Москве я был неплохим аналитиком. Работал с базами данных. Может, это мой билет — не только язык, но и профессия здесь?'},
+    {who:'oleg',cls:'oleg',t:'SQL я помню лучше, чем кэйго. Если подтяну японский до N2 — может, возьмут разработчиком. Но джуниора-иностранца в 32… кто ждёт?'},
+    {who:'narr',cls:'narr',t:'Он открыл ноутбук и начал писать первый за годы код. За окном гасли огни Такаданобаба.',sfx:'type'}
+  ],
+  choice:{ q:'Что зубрить до утра?', opts:[
+    {t:'Кэйго и грамматику для N2',hint:'язык — фундамент',next:'act3_yui',rel:{yui:1},sfx:'type'},
+    {t:'Прокачивать код и делать пет-проект',hint:'карьера в IT',next:'act3_yui',rel:{},sfx:'type'},
+    {t:'И то, и то, спать по 4 часа',hint:'сгореть, но успеть всё',next:'act3_yui',rel:{mei:1},sfx:'type'} ]} };
+
+STORY.act3_momo={ env:'momo', chapter:'Акт 3 · Син-Окубо', mood:'momo',
+  cam:{from:[2.4,2.5,6.5],to:[0.4,2.0,3.4],look:[-0.3,1.7,-0.3]},
+  lines:[
+    {who:'narr',cls:'narr',t:'Син-Окубо. «Улица Ислама», десятки непальских кафе. В окне — вывеска «モモ» и та самая карточка из комбини.',sfx:'sizzle'},
+    {who:'ten',cls:'ten',t:'О! Карта «Клуб Момо»! Значит, судьба. Я Тэн, из Катманду. Ищешь подработку? У нас как раз рук не хватает.'},
+    {who:'sita',cls:'sita',t:'(выносит поднос) Тэн, не пугай гостя с порога. Здравствуй. Я Сита, его сестра. Ты голодный — я вижу по глазам. Садись.',sfx:'heart',rel:{sita:1}},
+    {who:'oleg',cls:'oleg',t:'(первый укус момо) …Это. Что это. Я не ел так вкусно с самой Москвы. Я согласен на всё, что вы предложите.'},
+    {who:'boss',cls:'boss',t:'(из глубины, густой бас) Ха! Хороший аппетит. У нас говорят: кто ест наши момо от души — тот уже почти семья. Почти.'}
+  ],
+  choice:{ q:'Сита улыбается, Тэн подмигивает, Босс Дай изучает тебя.', opts:[
+    {t:'«Возьмите меня — я всё умею мыть и носить!»',hint:'влиться в семью момо',next:'act3_yui',rel:{sita:2},sfx:'select'},
+    {t:'Вежливо взять визитку, обдумать',hint:'держать дистанцию',next:'act3_yui',rel:{},sfx:'select'},
+    {t:'Похвалить рецепт и разговорить Ситу',hint:'она зарумянилась',next:'act3_yui',rel:{sita:2},sfx:'heart'} ]} };
+
+STORY.act3_after_akiba={ env:'akiba', chapter:'Акт 3 · Мейд-кафе', mood:'romantic',
+  cam:{from:[2.2,2.4,6],to:[0.3,2.0,3.2],look:[-0.3,1.7,-0.2]},
+  lines:[
+    {who:'mei',cls:'mei',t:'«Okaerinasaimase, goshujin-sama», — сказала мейд, и ты покраснел сильнее, чем от острого рамена. Мило.',sfx:'heart'},
+    {who:'mei',cls:'mei',t:'Знаешь, я приехала одна, доказать родителям, что аниме — не блажь. Приятно встретить того, кто не считает меня странной.'},
+    {who:'oleg',cls:'oleg',t:'Странная? Ты самый нормальный человек, что я встретил в этом безумном городе. И самый честный.'},
+    {who:'mei',cls:'mei',t:'(отвернулась, но улыбается) …Не говори такое так просто. Я ведь могу и поверить.',rel:{mei:1}}
+  ], next:'act3_yui' };
+
+STORY.act3_yui={ env:'lounge', chapter:'Акт 3 · Юи и кандзи', mood:'romantic',
+  cam:{from:[2.2,2.5,6],to:[0.3,2.0,3.2],look:[-0.3,1.7,-0.2]},
+  lines:[
+    {who:'narr',cls:'narr',t:'В лаунже Юи корпела над английским. Увидев Олега, она вздрогнула и уронила ластик.',sfx:'select'},
+    {who:'yui',cls:'yui',t:'Т-Тамаго-сан! Я… я учу английский, чтобы… (краснеет) …чтобы говорить с классом. А ты так легко болтаешь со всеми.'},
+    {who:'oleg',cls:'oleg',t:'Давай меняться? Ты мне — кандзи, я тебе — английский и русский. У меня, правда, ужасный почерк на обоих.'},
+    {who:'yui',cls:'yui',t:'(пишет иероглиф «дружба», рука дрожит) 友。 Вот. Это… с чего всё начинается. Друг.',sfx:'heart',rel:{yui:1}},
+    {who:'oleg',cls:'oleg',t:'(про себя) Как же трудно ей даётся каждое слово со мной. И как же это трогательно.'}
+  ],
+  choice:{ q:'Юи ждёт твоего ответа, глядя в парту.', opts:[
+    {t:'«Тогда научи меня писать твоё имя»',tagCls:'jp',tag:'Юи',hint:'нежно сблизиться',next:'act3_hanami',rel:{yui:2},sfx:'heart'},
+    {t:'Предложить заниматься всей группой',hint:'по-дружески, безопасно',next:'act3_hanami',rel:{},sfx:'select'},
+    {t:'Помочь ей с произношением R и L',hint:'мило и полезно',next:'act3_hanami',rel:{yui:1},sfx:'select'} ]} };
+
+STORY.act3_hanami={ env:'park', chapter:'Акт 3 · Ханами', mood:'romantic',
+  cam:{from:[2.4,2.6,6.5],to:[0.3,2.0,3.4],look:[-0.3,1.7,-0.2]},
+  lines:[
+    {who:'narr',cls:'narr',t:'Апрель. Сакура осыпалась розовым снегом. Класс устроил ханами в парке — со всеми и всем сразу.',sfx:'bell'},
+    {who:'pablo',cls:'pablo',t:'За новую семью на другом конце света! Пусть Токио будет к нам добр!'},
+    {who:'oleg',cls:'oleg',t:'(смотрит на лепестки) Полгода назад я сидел в московском офисе. А сейчас — вот это. Кого позвать под сакуру рядом?'}
+  ],
+  choice:{ q:'Под цветущей сакурой — с кем разделить этот миг?', opts:[
+    {t:'С Юи 🇯🇵 — тихо, у самого дерева',tagCls:'jp',tag:'Юи',hint:'линия Юи',next:'act4_money',rel:{yui:3},sfx:'heart'},
+    {t:'С Мэй 🇨🇳 — спорить, чей аниме-опенинг лучше',tagCls:'mei',tag:'Мэй',hint:'линия Мэй',next:'act4_money',rel:{mei:3},sfx:'heart'},
+    {t:'С Ситой 🇳🇵 — она принесла домашние момо',tagCls:'sita',tag:'Сита',hint:'линия Ситы',next:'act4_money',rel:{sita:3},sfx:'heart'},
+    {t:'Одному — подумать о будущем и визе',hint:'путь карьеры',next:'act4_money',rel:{},sfx:'select'} ]} };
+/* ---------- АКТ 4: ДЕНЬГИ И ВИЗА ---------- */
+STORY.act4_money={ env:'apartNight', chapter:'Акт 4 · Конец месяца', mood:'tension',
+  cam:{from:[2.2,2.4,5.5],to:[0.3,1.95,3],look:[-0.5,1.6,0]},
+  lines:[
+    {who:'narr',cls:'narr',t:'Три месяца пролетели. На счету — 18 000 иен. За квартиру — 65 000. Виза требует: учись на отлично ИЛИ работай легально.',sfx:'type'},
+    {who:'oleg',cls:'oleg',t:'Романтика Токио закончилась ровно там, где начался счёт за электричество. Пора решать: как я вообще выживу здесь?'},
+    {who:'narr',cls:'narr',t:'Телефон зазвонил. «МАМА».',sfx:'ping'},
+    {who:'oleg',cls:'oleg',t:'(в трубку) Всё хорошо, мам. Работу? Да, ищу… (пауза) Нет, не собираюсь возвращаться. Пока нет.'}
+  ],
+  choice:{ q:'Как выживать дальше?', opts:[
+    {t:'Пойти работать к Тэну в момо-кафе',hint:'руки, тепло, наличные',next:'act5_momo',rel:{sita:1},sfx:'select'},
+    {t:'Ночами кодить и штурмовать IT-фирмы',hint:'профессия из прошлой жизни',next:'act5_code',rel:{},sfx:'type'},
+    {t:'Серьёзно поговорить с родителями',hint:'может, вернуться домой?',next:'act5_parents',rel:{},sfx:'ping'} ]} };
+
+/* ---------- АКТ 5: ИСПЫТАНИЯ ---------- */
+/* --- ветка МОМО --- */
+STORY.act5_momo={ env:'momo', chapter:'Акт 5 · Клуб Момо', mood:'momo',
+  cam:{from:[2.4,2.5,6.5],to:[0.4,2.0,3.4],look:[-0.3,1.7,-0.3]},
+  lines:[
+    {who:'boss',cls:'boss',t:'Итак, Олег. Ты моешь посуду быстрее всех и ешь больше всех. Пора узнать, чем на самом деле занимается наша «семья».',sfx:'sizzle'},
+    {who:'oleg',cls:'oleg',t:'(сглотнул) «Семья»… Босс Дай, вы же не про якудза сейчас? Скажите, что это про рецепты.'},
+    {who:'ten',cls:'ten',t:'(зловещим шёпотом) Мы контролируем… (пауза) …поставки лучшего секретного соуса ачар на весь Син-Окубо. Конкуренты рыдают.',sfx:'select'},
+    {who:'sita',cls:'sita',t:'(закатывает глаза) Не слушай их, они обожают драму. «Банда» — это просто мы, кухня и один рецепт, который бабушка велела беречь.',sfx:'heart',rel:{sita:1}},
+    {who:'boss',cls:'boss',t:'Сегодня доставка соуса через полгорода. Соперники попробуют перехватить. Ты с нами, брат-момо?'}
+  ],
+  choice:{ q:'«Дела семьи» зовут.', opts:[
+    {t:'Взяться за тайную доставку соуса',hint:'путь оябуна момо (комедия)',next:'act6_oyabun',rel:{sita:1},sfx:'select'},
+    {t:'Остаться честным поваром у плиты',hint:'душа кухни, не улицы',next:'act6_momo_honest',rel:{sita:1},sfx:'sizzle'} ]} };
+
+STORY.act6_oyabun={ env:'station', chapter:'Акт 6 · Операция «Ачар»', mood:'city',
+  cam:{from:[2.4,2.6,7],to:[0.4,2.0,3.6],look:[-0.3,1.75,-0.3]},
+  lines:[
+    {who:'narr',cls:'narr',t:'Ночь. Олег мчит через скрамбл Синдзюку с термосумкой соуса, прижав её как младенца. Позади — курьеры-конкуренты на великах.',sfx:'train'},
+    {who:'ten',cls:'ten',t:'(по телефону) Беги, Тамаго! Если соус попадёт к «Империи Карри» — бабушкин рецепт раскроют! Судьба Син-Окубо в твоих руках!',sfx:'crowd'},
+    {who:'oleg',cls:'oleg',t:'Я тридцатидвухлетний мужчина, бегу по Токио, спасая соус, и мне НИКОГДА не было так весело. Это лучше любого аниме!'},
+    {who:'sita',cls:'sita',t:'(ждёт у кафе, машет) Сюда! Ты успел! Ты… ты правда сделал это ради нашей семьи.',sfx:'heart',rel:{sita:2}},
+    {who:'boss',cls:'boss',t:'(хохочет) Ха-ха-ХА! Вот это дух! Парень, у меня к тебе предложение, от которого не отказываются…'}
+  ],
+  choice:{ q:'Босс Дай кладёт тяжёлую руку тебе на плечо.', opts:[
+    {t:'«Я готов возглавить момо-империю!»',hint:'стать оябуном сети момо',next:'resolve:oyabun',rel:{},sfx:'success'},
+    {t:'«Мне бы тихое кафе и Ситу рядом…»',hint:'выбрать сердце, а не корону',next:'resolve:momo',rel:{sita:2},sfx:'heart'} ]} };
+
+STORY.act6_momo_honest={ env:'momo', chapter:'Акт 6 · Свой рецепт', mood:'momo',
+  cam:{from:[2.3,2.5,6.3],to:[0.3,2.0,3.3],look:[-0.3,1.7,-0.2]},
+  lines:[
+    {who:'narr',cls:'narr',t:'Полгода Олег вставал в пять утра к тесту. Его момо с русской начинкой — «пельмоно» — стали хитом района.',sfx:'sizzle'},
+    {who:'sita',cls:'sita',t:'Бабушка сказала: у тебя руки повара и сердце, которое кормит. Это высшая похвала в нашей семье.',sfx:'heart',rel:{sita:2}},
+    {who:'oleg',cls:'oleg',t:'Знаешь, в Москве я двигал цифры в таблицах. А тут я делаю людей сытыми и счастливыми. Кажется, я нашёл своё.'},
+    {who:'boss',cls:'boss',t:'Место шеф-повара — твоё, брат. А что до остального… (смотрит на Ситу) …тут уж вы сами.'}
+  ], next:'resolve:momo' };
+
+/* --- ветка КОД --- */
+STORY.act5_code={ env:'office', chapter:'Акт 5 · Первое собеседование', mood:'tension',
+  cam:{from:[2.4,2.5,6.5],to:[0.3,2.0,3.4],look:[-0.3,1.75,-0.4]},
+  lines:[
+    {who:'narr',cls:'narr',t:'Месяц ночного кода, пет-проект на GitHub, резюме на японском (Минхо проверил трижды). Первое собеседование.',sfx:'type'},
+    {who:'sensei',cls:'sensei',t:'(как HR) 自己紹介をお願いします。 敬語で、どうぞ。 (Представьтесь. Вежливо, пожалуйста.)',jp:true},
+    {who:'oleg',cls:'oleg',t:'(пот градом) Я знаю SQL, индексы, нормализацию до третьей формы… но как это сказать в кэйго?! Мозг завис, как старый сервер.',sfx:'fail'},
+    {who:'narr',cls:'narr',t:'Он выдал смесь технического английского, ломаного кэйго и одного случайного «нани?!». HR вежливо кивала.'},
+    {who:'minho',cls:'minho',t:'(потом, в лаунже) Отказ. Но не сдавайся. Джуниора-иностранца в 32 берут не за идеальный японский — за то, что он уже здесь и не уедет.'}
+  ],
+  choice:{ q:'Как пробиваться в IT?', opts:[
+    {t:'Долбить N2 и японские компании',hint:'сложный путь, но свой',next:'act6_interview',rel:{yui:1},sfx:'type'},
+    {t:'Целить в англоязычные (Rakuten/Mercari-типа)',hint:'код важнее кэйго',next:'act6_interview',rel:{mei:1},sfx:'type'},
+    {t:'Запустить YouTube-канал про жизнь отаку в Токио',hint:'запасной план мечты',next:'act6_translator',rel:{},sfx:'ping'} ]} };
+
+STORY.act6_interview={ env:'office', chapter:'Акт 6 · Решающий раунд', mood:'tension',
+  cam:{from:[2.3,2.5,6.3],to:[0.3,2.0,3.3],look:[-0.3,1.75,-0.4]},
+  lines:[
+    {who:'narr',cls:'narr',t:'Полгода спустя. JLPT N2 — сдан на два балла выше минимума. Финальное собеседование в компанию мечты.',sfx:'type'},
+    {who:'sensei',cls:'sensei',t:'(как техлид) Спроектируйте схему БД для доставки момо по всему Токио. У вас есть маркер и десять минут.',sfx:'select'},
+    {who:'oleg',cls:'oleg',t:'(глаза загорелись) О, вот это я умею. Таблицы: курьеры, заказы, соусы… (рисует, объясняет наполовину по-японски, наполовину кодом)'},
+    {who:'oleg',cls:'oleg',t:'…и индекс по геолокации, чтобы соус доезжал горячим. (переводит дух) Простите за смесь языков. Но данные — они интернациональны.'},
+    {who:'sensei',cls:'sensei',t:'(впервые улыбнулась) Знаете… нам не нужен идеальный японский. Нам нужен тот, кто мыслит вот ТАК. Мы вам перезвоним. По-настоящему.'}
+  ], next:'resolve:code' };
+
+STORY.act6_translator={ env:'apartNight', chapter:'Акт 6 · «Олег из Токио»', mood:'hope',
+  cam:{from:[2.2,2.4,5.5],to:[0.3,1.95,3],look:[-0.5,1.6,0]},
+  lines:[
+    {who:'narr',cls:'narr',t:'«Как я провалил заказ в комбини (и что понял о Японии)» — 2 миллиона просмотров. Канал взлетел.',sfx:'success'},
+    {who:'oleg',cls:'oleg',t:'Оказалось, мои языковые провалы — это контент. Люди по всему миру смеются и учатся не бояться ошибаться. Как и я когда-то.'},
+    {who:'pablo',cls:'pablo',t:'¡Amigo, ты звезда! Сними видео обо мне! Я тоже хочу два миллиона!'},
+    {who:'oleg',cls:'oleg',t:'Мечта отаку сбылась не так, как я думал. Не я вошёл в аниме — а моя жизнь в Токио стала историей, которую смотрят.'}
+  ], next:'resolve:translator' };
+
+/* --- ветка РОДИТЕЛИ --- */
+STORY.act5_parents={ env:'apartNight', chapter:'Акт 5 · Голос из Москвы', mood:'sad',
+  cam:{from:[2.2,2.4,5.5],to:[0.3,1.95,3],look:[-0.5,1.6,0]},
+  lines:[
+    {who:'narr',cls:'narr',t:'Видеозвонок. На экране — кухня в Москве, знакомые обои, встревоженное лицо мамы.',sfx:'ping'},
+    {who:'oleg',cls:'oleg',t:'Мам, я знаю, что тридцать два — не возраст для авантюр. Знаю, что все крутят у виска. Но впервые за десять лет я живой.'},
+    {who:'narr',cls:'narr',t:'«Мы просто скучаем, сынок. И боимся за тебя». Слова повисли между двумя мирами, разделёнными восемью часами.'},
+    {who:'oleg',cls:'oleg',t:'(тихо) Я тоже скучаю. Так что мне делать — вернуться к понятной жизни или дожать эту невозможную мечту?'}
+  ],
+  choice:{ q:'Что ты ответишь?', opts:[
+    {t:'«Я возвращаюсь домой»',hint:'мечта прожита, пора к своим',next:'resolve:home',rel:{},sfx:'select'},
+    {t:'«Дай мне ещё год. Я нашёл себя»',hint:'остаться и стать кем-то',next:'act6_crossroads',rel:{},sfx:'select'} ]} };
+
+STORY.act6_crossroads={ env:'park', chapter:'Акт 6 · Развилка', mood:'hope',
+  cam:{from:[2.4,2.6,6.5],to:[0.3,2.0,3.4],look:[-0.3,1.7,-0.2]},
+  lines:[
+    {who:'narr',cls:'narr',t:'Год в Токио. Олег сидит под той же сакурой, где всё начиналось. Вокруг — друзья, ставшие семьёй за тридевять земель.',sfx:'bell'},
+    {who:'minho',cls:'minho',t:'Ты изменился, Олег. Пришёл потерянным дядькой — а стал тем, к кому идут новички за советом.'},
+    {who:'yui',cls:'yui',t:'(уже почти без акцента) Ты… ты показал мне, что не страшно ошибаться вслух. Спасибо, Тамаго-сан.',rel:{yui:1}},
+    {who:'oleg',cls:'oleg',t:'Кем я хочу стать в этом городе, который стал домом?'}
+  ],
+  choice:{ q:'Твой путь в Токио:', opts:[
+    {t:'Поступить в японский университет',hint:'учиться дальше, всерьёз',next:'resolve:student',sfx:'select'},
+    {t:'Стать помощником-преподавателем в ISI',hint:'вести новичков за собой',next:'resolve:teacher',sfx:'select'},
+    {t:'Собрать всех: наша Токийская семья',hint:'если дружба важнее всего',next:'resolve:family',sfx:'heart'} ]} };
+
+/* ============================================================
+   КОНЦОВКИ (12) + подбор по отношениям
+   ============================================================ */
+const ENDINGS={
+  END_OYABUN:{badge:'Финал · Легенда',emoji:'🥟🔥',t:'Оябун Момо',mood:'triumph',
+    s:'Олег возглавил сеть момо-кафе Син-Окубо. «Банда» разрослась на весь Токио — но оружие в ней одно: непобедимый вкус. Его зовут «русский оябун», и каждый вечер очередь стоит за квартал.'},
+  END_MOMO_SITA:{badge:'Финал · Тепло',emoji:'🥟💕',t:'Момо и Сердце',mood:'romantic',
+    s:'Олег стал шеф-поваром, а потом и совладельцем кафе. По утрам они с Ситой лепят момо в четыре руки, бабушка ворчит с одобрением, а Тэн придумывает нелепую рекламу. Дом — это не место. Это кухня, где тебя ждут.'},
+  END_MOMO_SOLO:{badge:'Финал · Ремесло',emoji:'🥟',t:'Мастер Момо',mood:'hope',
+    s:'Русские «пельмоно» Олега прославили Син-Окубо. Он нашёл покой в тесте и пару́: вставать до рассвета, кормить город, слышать «оиси!». Мечта об аниме привела его к самому настоящему — к людям за столом.'},
+  END_DBDEV_MEI:{badge:'Финал · Два Кода',emoji:'💻💕',t:'Два Кода',mood:'triumph',
+    s:'Олег — инженер данных в токийском гиганте. Мэй — фронтендер этажом выше. Они спорят о сабах против дубляжа на стендапах и коммитят по ночам. Два человека, приехавшие доказать, что аниме — не блажь, построили жизнь на нулях и единицах. И на любви.'},
+  END_DBDEV_YUI:{badge:'Финал · Дом в Токио',emoji:'💻🏠',t:'Дом в Токио',mood:'romantic',
+    s:'Рабочая виза, значок компании, крошечная, но уже своя квартира — не в Такаданобаба, а с видом на Синдзюку. Юи учит его кандзи для отчётов, он её — не бояться говорить. Тихое, настоящее счастье на двоих языках.'},
+  END_DBDEV_SOLO:{badge:'Финал · Инженер',emoji:'💻',t:'Инженер Данных',mood:'triumph',
+    s:'N2 сдан, отказы пережиты, виза инженера — в паспорте. Олег проектирует базы данных в компании мечты. В 32 он начал с нуля в чужой стране на чужом языке — и победил. Иногда самый смелый код — это код собственной жизни.'},
+  END_STUDENT_YUI:{badge:'Финал · Вдвоём',emoji:'🎓💕',t:'Студенты Навсегда',mood:'romantic',
+    s:'Олег поступил в японский университет — самый взрослый первокурсник на потоке. Юи ждёт его у ворот кампуса каждый день. Они всё ещё меняются: он ей — смелость, она ему — иероглифы. Учиться друг у друга можно всю жизнь.'},
+  END_STUDENT_SOLO:{badge:'Финал · Знание',emoji:'🎓',t:'Вечный Студент',mood:'hope',
+    s:'Он поступил в универ, потом на магистратуру, и, кажется, не остановится. «Поздно» — слово, которое Олег вычеркнул из словаря. В Токио он нашёл то, чего не хватало в Москве: право учиться просто ради радости.'},
+  END_TRANSLATOR:{badge:'Финал · Голос',emoji:'🎬',t:'Олег из Токио',mood:'triumph',
+    s:'Канал «Олег из Токио» — миллионы подписчиков. Он переводит аниме, снимает про язык и абсурд эмиграции, и учит весь мир одному: ошибаться вслух — не стыдно, а весело. Он не попал в аниме. Он снял своё.'},
+  END_TEACHER:{badge:'Финал · Наставник',emoji:'📚',t:'Сэнсэй Олег',mood:'hope',
+    s:'Танака-сэнсэй позвала его ассистентом в ISI. Теперь он встречает потерянных новичков со всего мира и говорит: «Я тоже приехал в 32 и ничего не понимал. Садись, начнём с хираганы». Круг замкнулся — и стал началом.'},
+  END_HOME:{badge:'Финал · Билет',emoji:'✈️',t:'Обратный Билет',mood:'sad',
+    s:'Олег вернулся в Москву. Но вернулся другим: он прожил мечту, а не пронёс её через всю жизнь несбывшейся занозой. На стене — фото под сакурой, на полке — фигурки, в телефоне — чат «ISI навсегда». Иногда мечту нужно прожить, чтобы отпустить с миром.'},
+  END_TOKYO_FAMILY:{badge:'Финал · Скрытая',emoji:'🌸',t:'Токийская Семья',mood:'triumph',
+    s:'Олег не выбрал одну дорогу — он выбрал всех. Юи, Мэй, Сита, Пабло, Минхо, Тэн, момо-семья и Танака-сэнсэй под одной сакурой каждый апрель. Он приехал за мечтой об аниме, а нашёл то, чего не показывают в опенингах, — свою, настоящую, разноцветную семью на краю света.'}
+};
+const START_NODE='intro_apart';
+/* ============================================================
+   ДВИЖОК СЮЖЕТА + ОТНОШЕНИЯ + МОБИЛЬНОСТЬ
+   ============================================================ */
+const $=s=>document.querySelector(s);
+const elWho=$('#who'),elLine=$('#line'),elDialog=$('#dialog'),elTitle=$('#title'),
+      elChoices=$('#choices'),elEnd=$('#end'),elChapter=$('#chapter'),
+      elFlash=$('#flash'),elFade=$('#fade'),elHearts=$('#hearts'),elToast=$('#relToast');
+
+/* ---- отношения ---- */
+const REL={yui:0,mei:0,sita:0};
+const GIRLS={yui:{nm:'Юи',flag:'🇯🇵'},mei:{nm:'Мэй',flag:'🇨🇳'},sita:{nm:'Сита',flag:'🇳🇵'}};
+function avatarURL(cfg){ const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d');
+  x.fillStyle=colStr(cfg.hair,'#333'); x.beginPath(); x.arc(32,32,30,0,7); x.fill();
+  x.fillStyle=colStr(cfg.skin,'#ffe0c8'); x.beginPath(); x.arc(32,36,19,0,7); x.fill();
+  x.fillStyle=colStr(cfg.eye,'#356fb0'); x.beginPath(); x.arc(25,34,3.5,0,7); x.arc(39,34,3.5,0,7); x.fill();
+  x.fillStyle='#e0708a'; x.beginPath(); x.arc(32,44,3,0,7); x.fill();
+  x.fillStyle=colStr(cfg.hair,'#333'); x.beginPath(); x.arc(32,20,22,Math.PI,0); x.fill();
+  return c.toDataURL(); }
+function buildHearts(){ elHearts.innerHTML='';
+  Object.keys(GIRLS).forEach(k=>{ const d=document.createElement('div'); d.className='rel'; d.dataset.k=k;
+    d.innerHTML=`<div class="av" style="background-image:url('${avatarURL(CAST[k])}')"></div>`+
+      `<div class="bar"><div class="fill"></div></div><div class="nm">${GIRLS[k].flag}</div>`;
+    elHearts.appendChild(d); }); }
+function applyRel(obj){ if(!obj)return; let shown=false;
+  Object.entries(obj).forEach(([k,v])=>{ if(!(k in REL)||!v)return; REL[k]=Math.min(REL[k]+v,8);
+    const el=elHearts.querySelector(`.rel[data-k="${k}"]`);
+    if(el){ el.querySelector('.fill').style.width=(REL[k]/8*100)+'%'; el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
+    if(!shown){ elToast.textContent=`${GIRLS[k].nm} +${v} ♥`; elToast.classList.add('on');
+      clearTimeout(applyRel._t); applyRel._t=setTimeout(()=>elToast.classList.remove('on'),1400); shown=true;
+      Audio.sfx('heart'); } });
+  if(!elHearts.classList.contains('on')) elHearts.classList.add('on'); }
+function relTop(){ return ['yui','mei','sita'].reduce((a,b)=>REL[b]>REL[a]?b:a,'yui'); }
+function resolveEnding(kind){ const top=relTop(), rom=REL[top]>=4;
+  if(kind==='oyabun') return 'END_OYABUN';
+  if(kind==='momo') return (top==='sita'&&rom)?'END_MOMO_SITA':'END_MOMO_SOLO';
+  if(kind==='code'){ if(rom&&top==='mei')return 'END_DBDEV_MEI'; if(rom&&top==='yui')return 'END_DBDEV_YUI'; return 'END_DBDEV_SOLO'; }
+  if(kind==='student') return (rom&&top==='yui')?'END_STUDENT_YUI':'END_STUDENT_SOLO';
+  if(kind==='translator') return 'END_TRANSLATOR';
+  if(kind==='teacher') return 'END_TEACHER';
+  if(kind==='home') return 'END_HOME';
+  if(kind==='family'){ return (REL.yui>=3&&REL.mei>=3&&REL.sita>=3)?'END_TOKYO_FAMILY':'END_STUDENT_SOLO'; }
+  return 'END_STUDENT_SOLO'; }
+
+/* ---- окружения ---- */
+const envCache={}; let curEnv=null,curEnvKind=null;
+function switchEnv(kind){ if(kind===curEnvKind)return;
+  if(curEnv) scene.remove(curEnv.root);
+  let env=envCache[kind];
+  if(!env){ scene.fog=null; env=ENV[kind](); env.fog=scene.fog; envCache[kind]=env; }
+  scene.fog=env.fog||null; scene.add(env.root); curEnv=env; curEnvKind=kind; }
+
+/* ---- камера ---- */
+const camFrom=new THREE.Vector3(),camTo=new THREE.Vector3(),camLook=new THREE.Vector3();
+let camClock=0,camDur=8,shake=0;
+function setShot(shot){ camFrom.fromArray(shot.from); camTo.fromArray(shot.to); camLook.fromArray(shot.look);
+  camera.position.copy(camFrom); camClock=0; if(shot.fov){ camera.fov=shot.fov; camera.updateProjectionMatrix(); } }
+function updateCamera(dt,t){ camClock=Math.min(camClock+dt,camDur);
+  const k=camClock/camDur, e=k<0.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  camera.position.lerpVectors(camFrom,camTo,e);
+  camera.position.x+=Math.sin(t*0.7)*0.035; camera.position.y+=Math.sin(t*0.9)*0.025;
+  if(shake>0){ camera.position.x+=(Math.random()-.5)*shake; camera.position.y+=(Math.random()-.5)*shake; shake*=0.86; if(shake<0.002)shake=0; }
+  camera.lookAt(camLook); }
+
+/* ---- переходы ---- */
+function flash(){ elFlash.style.opacity='0.8'; setTimeout(()=>elFlash.style.opacity='0',60); }
+function fadeOut(){ return new Promise(r=>{ elFade.style.opacity='1'; setTimeout(r,600); }); }
+function fadeIn(){ elFade.style.opacity='0'; }
+function showTitle(t,s){ elTitle.querySelector('.t').textContent=t; elTitle.querySelector('.s').textContent=s||'';
+  elTitle.classList.add('on'); setTimeout(()=>elTitle.classList.remove('on'),2400); }
+
+/* ---- диалог ---- */
+let node=null,lineIdx=0,typing=false,typeTimer=null,busy=false;
+async function goNode(id){
+  if(id.startsWith('resolve:')){ showEnding(resolveEnding(id.slice(8))); return; }
+  if(ENDINGS[id]){ showEnding(id); return; }
+  busy=true; node=STORY[id]; if(!node){ console.warn('нет узла',id); busy=false; return; }
+  await fadeOut();
+  elDialog.classList.remove('on'); elChoices.classList.remove('on');
+  document.body.classList.add('cine');
+  switchEnv(node.env); Audio.setMood(node.mood);
+  camDur=Math.max(6,(node.lines.length||1)*3.3); setShot(node.cam);
+  elChapter.textContent=node.chapter||''; elChapter.classList.add('on');
+  setTimeout(()=>elChapter.classList.remove('on'),3600);
+  lineIdx=0; busy=false; fadeIn();
+  if(id==='intro_apart') setTimeout(()=>showTitle('ОЛЕГ В ТОКИО','アニメの夢 · семестр в ISI'),400);
+  setTimeout(playLine,680);
+}
+function playLine(){ if(!node)return;
+  if(lineIdx>=node.lines.length){ endNode(); return; }
+  const L=node.lines[lineIdx];
+  elWho.className=''; if(L.cls) elWho.classList.add(L.cls); elWho.textContent=L.who&&L.who!=='narr'?L.who.toUpperCase():'';
+  if(L.who==='narr') elWho.textContent='';
+  if(L.mood) Audio.setMood(L.mood);
+  if(L.sfx) Audio.sfx(L.sfx);
+  if(L.flash) flash(); if(L.shake) shake=L.shake; if(L.rel) applyRel(L.rel);
+  elLine.style.color = L.jp?'#ffd166':'';
+  elDialog.classList.add('on');
+  const txt=L.t; let i=0; typing=true; elLine.innerHTML='<span class="cur"></span>'; clearInterval(typeTimer);
+  typeTimer=setInterval(()=>{ i++; elLine.innerHTML=txt.slice(0,i).replace(/</g,'&lt;')+'<span class="cur"></span>';
+    if(i>=txt.length){ clearInterval(typeTimer); typing=false; } }, 22);
+}
+function advance(){ if(busy) return;
+  if(elChoices.classList.contains('on')||elEnd.classList.contains('on')) return;
+  if(typing){ clearInterval(typeTimer); typing=false; const L=node.lines[lineIdx];
+    elLine.innerHTML=L.t.replace(/</g,'&lt;')+'<span class="cur"></span>'; return; }
+  lineIdx++; playLine(); }
+function endNode(){ if(node.choice) showChoice(node.choice);
+  else if(node.ending) showEnding(node.ending); else if(node.next) goNode(node.next); }
+
+/* ---- выборы ---- */
+function showChoice(ch){ elDialog.classList.remove('on');
+  [...elChoices.querySelectorAll('.opt')].forEach(o=>o.remove());
+  elChoices.querySelector('.q').textContent=ch.q;
+  ch.opts.forEach((o,i)=>{ const b=document.createElement('div'); b.className='opt';
+    let html=o.t; if(o.tag){ const cls=o.tagCls?('tag '+o.tagCls):'tag'; html+=` <span class="${cls}">${o.tag}</span>`; }
+    if(o.hint) html+=`<span class="hint">${o.hint}</span>`;
+    b.innerHTML=html;
+    b.onclick=()=>{ Audio.sfx(o.sfx||'select'); if(o.rel) applyRel(o.rel); pick(o.next); };
+    elChoices.appendChild(b); setTimeout(()=>b.classList.add('show'),40+i*60); });
+  elChoices.classList.add('on'); }
+function pick(next){ elChoices.classList.remove('on'); goNode(next); }
+
+/* ---- концовка ---- */
+function seenSet(){ try{ return new Set(JSON.parse(localStorage.getItem('oleg_seen')||'[]')); }catch(e){ return new Set(); } }
+function showEnding(key){ const e=typeof key==='string'?ENDINGS[key]:key; const id=typeof key==='string'?key:e.t;
+  document.body.classList.remove('cine'); elDialog.classList.remove('on'); elChoices.classList.remove('on');
+  Audio.setMood(e.mood);
+  const set=seenSet(); set.add(id); try{ localStorage.setItem('oleg_seen',JSON.stringify([...set])); }catch(err){}
+  elEnd.querySelector('.badge').textContent=e.badge;
+  elEnd.querySelector('.emoji').textContent=e.emoji||'🌸';
+  elEnd.querySelector('.et').textContent=e.t;
+  elEnd.querySelector('.es').textContent=e.s;
+  const top=relTop(); const love = REL[top]>=4 ? `💗 Рядом с тобой — ${GIRLS[top].nm} ${GIRLS[top].flag}` : '';
+  elEnd.querySelector('.love').textContent=love;
+  elEnd.querySelector('.seen').textContent=`Открыто финалов: ${set.size} / 12`;
+  elEnd.classList.add('on'); }
+$('#end .btn').onclick=()=>{ elEnd.classList.remove('on'); Audio.sfx('select');
+  REL.yui=REL.mei=REL.sita=0; elHearts.querySelectorAll('.fill').forEach(f=>f.style.width='0');
+  elHearts.classList.remove('on'); goNode(START_NODE); };
+
+/* ---- ввод ---- */
+elDialog.addEventListener('click',advance);
+window.addEventListener('keydown',e=>{ if(e.code==='Space'||e.code==='Enter'){ e.preventDefault(); advance(); } });
+$('#mute').onclick=()=>{ const m=Audio.toggle(); $('#mute').textContent=m?'♪̷':'♪'; $('#mute').style.opacity=m?.5:1; };
+$('#skip').onclick=()=>{ if(busy||elChoices.classList.contains('on'))return;
+  clearInterval(typeTimer); typing=false; lineIdx=node.lines.length; endNode(); };
+
+/* ---- старт ---- */
+$('#go').onclick=()=>{ Audio.init(); Audio.resume(); Audio.setMood('cozy');
+  buildHearts(); $('#loading').textContent=''; $('#start').classList.add('gone');
+  setTimeout(()=>{ $('#start').style.display='none'; goNode(START_NODE); },900); };
+
+/* ---- цикл ---- */
+const clock=new THREE.Clock();
+function loop(){ requestAnimationFrame(loop);
+  const dt=Math.min(clock.getDelta(),0.05), t=clock.elapsedTime;
+  if(curEnv&&curEnv.root){ if(curEnv.root.tick) curEnv.root.tick(dt,t);
+    curEnv.root.children.forEach(c=>{ if(c.tick) c.tick(dt,t); }); }
+  updateCamera(dt,t); GradePass.uniforms.time.value=t; composer.render(); }
+loop();
+
+/* ---- ресайз + ориентация ---- */
+function checkOrient(){ const need=MOBILE && innerWidth<innerHeight; $('#rotate').classList.toggle('on',need); }
+addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight); composer.setSize(innerWidth,innerHeight); bloom.setSize(innerWidth,innerHeight); checkOrient(); });
+checkOrient();
+{ const n=seenSet().size; if(n>0) $('#loading').textContent=`Уже открыто финалов: ${n} / 12`; }
+</script>
+</body>
+</html>
