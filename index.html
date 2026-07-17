@@ -206,8 +206,8 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
    ============================================================ */
 const MOBILE = /Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent) ||
   (matchMedia&&matchMedia('(pointer:coarse)').matches) || innerWidth<820;
-// современные телефоны мощные — снижаем только самое дорогое (тени), картинку держим близко к десктопу
-const QUAL = MOBILE ? 0.85 : 1;
+// полное качество на всех устройствах — на мобиле отключаются только тени
+const QUAL = 1;
 
 const canvas=document.createElement('canvas'); document.body.appendChild(canvas);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
@@ -225,11 +225,11 @@ camera.position.set(0,2,8);
 
 const composer=new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene,camera));
-const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight), MOBILE?0.72:0.8, 0.7, 0.9);
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight), 0.8, 0.7, 0.9);
 composer.addPass(bloom);
 const GradePass=new ShaderPass({
   uniforms:{ tDiffuse:{value:null}, time:{value:0}, vig:{value:1.05},
-    grain:{value:MOBILE?0.035:0.045}, aberr:{value:MOBILE?0.0012:0.0015}, sat:{value:1.14} },
+    grain:{value:0.045}, aberr:{value:0.0015}, sat:{value:1.14} },
   vertexShader:`varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
   fragmentShader:`uniform sampler2D tDiffuse; uniform float time,vig,grain,aberr,sat; varying vec2 vUv;
     float rand(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}
