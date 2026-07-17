@@ -69,13 +69,14 @@
   #relToast.on{opacity:1;transform:translateY(0)}
 
   /* выборы */
-  #choices{position:fixed;inset:0;z-index:17;display:none;flex-direction:column;
-    align-items:center;justify-content:center;gap:16px;pointer-events:none;padding:6vh 4vw}
+  #choices{position:fixed;inset:0;z-index:21;display:none;flex-direction:column;
+    align-items:center;justify-content:safe center;gap:14px;pointer-events:none;
+    padding:9vh 4vw;overflow-y:auto;-webkit-overflow-scrolling:touch}
   #choices.on{display:flex}
   #choices .q{font-size:clamp(18px,2.8vw,28px);font-weight:700;letter-spacing:2px;margin-bottom:8px;
-    text-align:center;text-shadow:0 0 26px rgba(0,0,0,.9);opacity:0;animation:qin .7s .1s forwards}
+    text-align:center;text-shadow:0 0 26px rgba(0,0,0,.9);opacity:0;animation:qin .7s .1s forwards;flex-shrink:0}
   @keyframes qin{to{opacity:1}}
-  .opt{pointer-events:auto;cursor:pointer;width:min(560px,92vw);padding:15px 24px;
+  .opt{flex-shrink:0;pointer-events:auto;cursor:pointer;width:min(560px,92vw);padding:15px 24px;
     font-size:clamp(15px,2.2vw,19px);color:#eaf4ff;text-align:center;
     background:linear-gradient(180deg,rgba(18,30,58,.78),rgba(10,18,40,.88));
     border:1px solid rgba(56,160,255,.4);border-radius:14px;
@@ -94,6 +95,21 @@
   .opt .tag.mei{background:rgba(255,150,110,.25);color:#ffb59a}
   .opt .tag.sita{background:rgba(255,200,110,.25);color:#ffd9a0}
   .opt .hint{display:block;margin-top:5px;font-size:12px;color:rgba(180,205,240,.7)}
+  /* низкие экраны (телефон в альбомной): ужимаем, чтобы влезали все варианты */
+  @media (max-height:560px){
+    body.cine #bars::before,body.cine #bars::after{height:0}   /* убираем полосы, крадущие высоту */
+    #choices{padding:12px 4vw;gap:8px}
+    #choices .q{font-size:16px;letter-spacing:1px;margin-bottom:2px}
+    .opt{padding:9px 16px;font-size:14px;border-radius:11px}
+    .opt .hint{font-size:10.5px;margin-top:2px}
+    #dialog{bottom:2vh;padding:12px 18px 16px}
+    #line{font-size:15px;min-height:44px;line-height:1.45}
+  }
+  @media (max-height:420px){
+    #choices .q{font-size:14px;margin-bottom:0}
+    .opt{padding:7px 14px;font-size:13px}
+    .opt .hint{display:none}   /* совсем мало места — прячем подсказки */
+  }
 
   /* концовка */
   #end{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;
